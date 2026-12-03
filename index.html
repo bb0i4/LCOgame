@@ -6,7 +6,7 @@ MULTIPLAYER SETUP (solo works with no setup)
 1. console.firebase.google.com -> new project -> Build -> Realtime Database -> Create.
 2. Project settings -> add a Web app -> paste its config into FB_CONFIG below.
 3. Realtime Database -> Rules:
- {"rules":{"rooms":{".read":true,".indexOn":["pub"],"$c":{".write":true}},"states":{"$c":{".read":true,".write":true}}}}
+ {"rules":{"rooms":{".read":true,".indexOn":["pub"],"$c":{".write":true}},"states":{"$c":{".read":true,".write":true}},"chats":{"$c":{".read":true,".write":true}}}}
 4. Upload this file as index.html to a GitHub repo -> Settings -> Pages.
 -->
 <style>
@@ -44,19 +44,30 @@ input[type=text]{width:100%}.row{display:flex;gap:8px;align-items:center;flex-wr
 #dev .dh{display:flex;justify-content:space-between;align-items:center;background:var(--amb);color:#000;padding:2px 6px;position:sticky;top:0}#dev .db{padding:6px}#dev.min .db{display:none}
 #dev button{padding:3px 8px;font-size:11px;margin:2px}#dev .dh button{padding:0 8px}#dev summary{cursor:pointer;color:var(--amb);margin:4px 0}#dev select,#dev input{padding:3px;font-size:12px}
 #dvi{margin:0 0 6px;font-size:11px;white-space:pre-wrap;color:#9fd08a}#dvc{height:130px;overflow:auto;background:#000a;padding:4px;white-space:pre-wrap;font-size:11px}#dvin{width:100%}.c.dt{cursor:crosshair;outline:1px dashed #d9a42b88;outline-offset:-1px}
+#chat{position:fixed;z-index:14;width:300px;max-width:calc(100vw - 24px);display:none;flex-direction:column;background:#1c1b19 var(--pn);border:3px solid #0d0d0c;box-shadow:inset 0 0 0 2px #4a463e;font-size:13px}
+#chat.lobby{right:12px;bottom:12px}#chat.ingame{left:12px;bottom:12px;width:270px}
+#chat .ch{display:flex;justify-content:space-between;gap:8px;background:var(--amb);color:#000;padding:3px 8px;cursor:pointer;letter-spacing:1px;user-select:none}
+#chat.min .cb{display:none}#ctabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:#0003}
+#ctabs button{padding:2px 6px;font-size:11px;margin:0;box-shadow:none}#ctabs button.on{background:var(--amb);color:#000}
+#cmsg{height:200px;overflow:auto;padding:5px;word-break:break-word}#chat.ingame #cmsg{height:140px}
+#cmsg .m{margin:2px 0}#cmsg .dm{color:#d3b5ee}#cmsg small{color:#8a8470}
+.cr{display:flex}.cr input{flex:1;min-width:0}.cr button{margin:0}
+.bd{background:var(--blood);color:#fff;padding:0 5px;margin-left:4px;font-size:11px;font-style:normal}
+.tm{font:900 24px Impact,sans-serif;color:var(--amb);letter-spacing:2px;margin:4px 0}.tm.lo{color:#ff5a4a}
 @media(max-width:760px){#game{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 const FB_CONFIG={apiKey:"AIzaSyAFh9Ff1ipsc3RT2K7cfa5Sw-oZi2L4_qE",authDomain:"lco-database.firebaseapp.com",databaseURL:"https://lco-database-default-rtdb.firebaseio.com",projectId:"lco-database",storageBucket:"lco-database.firebasestorage.app",messagingSenderId:"94484295637",appId:"1:94484295637:web:31f86b57dc3915951d975c"};
-const NET=!!window.firebase&&!FB_CONFIG.databaseURL.includes("YOUR-");let db;if(NET){firebase.initializeApp(FB_CONFIG);db=firebase.database()}
+let srvOff=0;const now=()=>Date.now()+srvOff;const NET=!!window.firebase&&!FB_CONFIG.databaseURL.includes("YOUR-");let db;if(NET){firebase.initializeApp(FB_CONFIG);db=firebase.database();db.ref('.info/serverTimeOffset').on('value',s=>{srvOff=s.val()||0})}
 const $=s=>document.querySelector(s),rnd=n=>Math.floor(Math.random()*n),d6=()=>dv.force||1+rnd(6),K=(x,y)=>x+","+y;
 const DX=[0,1,0,-1],DY=[-1,0,1,0],SQ=[[1,0],[2,1],[1,2],[0,1]],COLS=['#d9a42b','#8fae5a','#c8642a','#b58ad9','#d96a8a','#6fb0a0'];
 const uid=sessionStorage.uid||(sessionStorage.uid=Math.random().toString(36).slice(2,10));
 let G=null,room=null,R=null,L=[],view='menu',msg='',Z=44,sel=null,moved=false,lastF='';
-let dv={open:0,tile:null,rot:0,spawn:1,tool:'',n:0,fps:0,rt:0,rc:0,god:0,inf:0,freeze:0,force:0};let opt={cards:false,goal:12,hp:3,ammo:5,zd:3,sur:30};
-const nm=()=>(localStorage.nm||'Survivor').slice(0,14),cur=()=>G.P[G.t],rot=(o,k)=>o.slice(4-k)+o.slice(0,4-k);
+let dv={open:0,tile:null,rot:0,spawn:1,tool:'',n:0,fps:0,rt:0,rc:0,god:0,inf:0,freeze:0,force:0};let opt={cards:false,goal:12,hp:3,ammo:5,zd:3,sur:30,timer:0};let LO={pub:0,cards:false,goal:12,hp:3,ammo:5,zd:3,sur:30,timer:0,chat:1};
+const clean=s=>String(s==null?'':s).replace(/[<>&"'\x60\\]/g,'').trim().slice(0,20),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+ nm=()=>clean(localStorage.nm||'Survivor').slice(0,14)||'Survivor',cur=()=>G.P[G.t],rot=(o,k)=>o.slice(4-k)+o.slice(0,4-k);
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const toast=t=>{msg=t;render();setTimeout(()=>{msg='';render()},2500)},log=t=>{G.log.push(t);if(G.log.length>40)G.log.shift();if(dv.open)dvo('· '+t)};
 
@@ -114,8 +125,8 @@ function mkDeck(sur){const B={'4':'1111','3':'1110','s':'1010','c':'1100','d':'0
  [['4',5],['3',8],['s',10],['c',8]].forEach(([k,c])=>{for(let i=0;i<c;i++)d.push({id:'t'+n++,b:B[k],p:k==='s'&&Math.random()<1/sur?'S':''})});
  'HHHHHHAAAAAMMMMM'.split('').forEach(p=>d.push({id:'t'+n++,b:B.d,p}));shuf(d);d.splice(10+rnd(14),0,{id:'t'+n++,b:B.d,p:'X'});return d}
 function newGame(pl,c){return{T:{"0,0":{id:'s0',o:'1111',p:''}},Z:{},L:{},deck:mkDeck(c.sur),cfg:c,cards:c.cards,goal:c.goal,
- P:pl.map((p,i)=>({id:p.id,name:p.name,x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:COLS[i%6],tc:1,cd:c.cards?[rc(),rc()]:[]})),
- t:0,ph:'roll',mv:0,rv:null,lr:null,drawn:null,ex:0,nz:0,zs:0,zt:0,rd:1,win:null,log:['Town square. Find the helipad, reach '+c.goal+' kills, get out. The dead stir on round '+c.zd+'.']}}
+ P:pl.map((p,i)=>({id:p.id,name:clean(p.name)||'Player',x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:COLS[i%6],tc:1,cd:c.cards?[rc(),rc()]:[]})),
+ t:0,ph:'roll',mv:0,rv:null,lr:null,drawn:null,ex:0,dl:c.timer?now()+c.timer*1000:0,nz:0,zs:0,zt:0,rd:1,win:null,log:['Town square. Find the helipad, reach '+c.goal+' kills, get out. The dead stir on round '+c.zd+'.']}}
 function sync(){if(dvOn()){const p=G.P[0];if(dv.god)p.hp=Math.max(p.hp,9);if(dv.inf)p.ammo=Math.max(p.ammo,99)}if(room&&NET)db.ref('states/'+room).set(JSON.stringify(G));render()}
 const tkey=(x,y)=>K(Math.floor(x/3),Math.floor(y/3));
 const wk=(gx,gy)=>{const t=G.T[tkey(gx,gy)];return t?cellsT(t)[((gy%3)+3)%3][((gx%3)+3)%3]:-1};
@@ -142,21 +153,23 @@ function zroll(){if(G.ph!=='zroll')return;const p=cur(),solo=G.P.length===1;
 function startAfterZ(){const p=cur();G.ph='roll';G.mv=0;if(G.Z[K(p.x,p.y)]){G.ph='fight';G.mv=-1;log(p.name+' is swarmed!')}else collect(p)}
 /* placing tiles */
 const okp=(o,tx,ty)=>{let c=0;for(let d=0;d<4;d++){const n=G.T[K(tx+DX[d],ty+DY[d])];if(n){if(n.o[(d+2)%4]!==o[d])return 0;if(o[d]==='1')c=1}}return c};
-function slots(d,p){const tx=Math.floor(p.x/3),ty=Math.floor(p.y/3),a=[];
- for(let i=0;i<4;i++){const sx=tx+DX[i],sy=ty+DY[i];if(G.T[K(sx,sy)])continue;const seen={},rs=[];
-  for(let r=0;r<4;r++){const o=rot(d.b,r);if(!seen[o]&&okp(o,sx,sy)){seen[o]=1;rs.push(r)}}if(rs.length)a.push({tx:sx,ty:sy,rs})}return a}
+function openEnds(t,ek){let n=0;const all=Object.assign({},G.T);if(ek)all[ek]=t;for(const k in all){const[x,y]=k.split(',').map(Number),o=all[k].o;for(let i=0;i<4;i++)if(o[i]==='1'&&!all[K(x+DX[i],y+DY[i])])n++}return n}
+function slots(d){const a=[],seen={};
+ for(const k in G.T){const[x,y]=k.split(',').map(Number);
+  for(let i=0;i<4;i++){const sx=x+DX[i],sy=y+DY[i],sk=K(sx,sy);if(G.T[sk]||seen[sk])continue;seen[sk]=1;
+   const os={},rs=[];for(let r=0;r<4;r++){const o=rot(d.b,r);if(!os[o]&&okp(o,sx,sy)&&(d.p==='X'||openEnds({o},K(sx,sy))>0)){os[o]=1;rs.push(r)}}if(rs.length)a.push({tx:sx,ty:sy,rs})}}return a}
 function explore(){const p=cur();if(G.ph!=='move'||G.ex)return;
- for(let n=0;n<60&&G.deck.length;n++){const d=G.deck.shift();
-  if(slots(d,p).length){G.drawn=d;G.ph='place';G.ex=1;sel=null;log(p.name+' draws a map tile'+(d.p?' ('+NAMES[d.p]+')':'')+'.');return sync()}
+ for(let n=G.deck.length;n>0;n--){const d=G.deck.shift();
+  if(slots(d).length){G.drawn=d;G.ph='place';G.ex=1;sel=null;log(p.name+' draws a map tile'+(d.p?' ('+NAMES[d.p]+')':'')+'.');return sync()}
   if(d.p==='X')G.deck.push(d);else log('A tile that fits nowhere is discarded.')}
- toast('No tile fits here — move elsewhere')}
+ G.ex=1;log('No tile can be placed — the map cannot grow further.');sync()}
 const pick=(x,y)=>{if(moved)return;sel={tx:x,ty:y,i:0};render()},spin=()=>{if(sel){sel.i++;render()}};
 function spawnTile(tx,ty,t){const ck=(cx,cy)=>K(tx*3+cx,ty*3+cy),all=[];for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++)all.push(ck(cx,cy));
  const drop=(h,a)=>{const cs=shuf(all.slice());[...Array(h).fill('h'),...Array(a).fill('a')].forEach((it,i)=>{G.L[cs[i]]=it})};
  if(t.p==='S'){shuf(all.filter((_,i)=>cellsT(t)[(i/3)|0][i%3]===1)).slice(0,2+rnd(2)).forEach(c=>G.Z[c]=1);drop(rnd(3),rnd(3))}
  else if(t.p){shuf(all.slice()).slice(0,2+rnd(5)).forEach(c=>G.Z[c]=1);
   if(t.p!=='X'){const pr={H:.7,A:.3,M:.5}[t.p];let h=0,a=0;for(let i=rnd(7);i>0;i--)Math.random()<pr?h++:a++;drop(h,a)}}}
-function place(){if(!sel)return toast('Choose a slot first');const p=cur(),s=slots(G.drawn,p).find(a=>a.tx===sel.tx&&a.ty===sel.ty);if(!s)return;
+function place(){if(!sel)return toast('Choose a slot first');const p=cur(),s=slots(G.drawn).find(a=>a.tx===sel.tx&&a.ty===sel.ty);if(!s)return;
  const r=s.rs[sel.i%s.rs.length],d=G.drawn,t={id:d.id,o:rot(d.b,r),p:d.p},k=K(sel.tx,sel.ty);G.T[k]=t;spawnTile(sel.tx,sel.ty,t);
  G.drawn=null;G.ph='move';sel=null;log(p.name+' lays down '+(t.p?'the '+NAMES[t.p]:'a street')+'.');sync()}
 /* combat */
@@ -179,51 +192,81 @@ function zphase(){if(!(G.zs>0)||dv.freeze)return;if(G.nz){G.nz=0;log('The flare 
   al.forEach(p=>{const pk=K(p.x,p.y);if(D[pk]!==undefined&&(b===null||D[pk]<D[b]))b=pk});if(!b||!D[b])continue;
   const path=[b];while(P[path[0]]!==k)path.unshift(P[path[0]]);mv.push([k,path[Math.min(G.zs,path.length)-1],G.Z[k]])}
  mv.forEach(([a,b,n])=>{delete G.Z[a];G.Z[b]=(G.Z[b]||0)+n});if(mv.length)log('The horde shuffles closer…')}
-function beginTurn(){const p=cur();G.ex=0;G.mv=0;G.rv=null;G.drawn=null;p.tc=(p.tc||0)+1;chkZ();
+function beginTurn(){const p=cur();G.ex=G.deck.length?0:1;G.dl=G.cfg.timer?now()+G.cfg.timer*1000:0;G.mv=0;G.rv=null;G.drawn=null;p.tc=(p.tc||0)+1;chkZ();
  if(G.cards&&p.tc>1&&p.tc%2===1){p.cd=[rc(),rc()];log(p.name+"'s ability cards are re-rolled.")}
  if(needZ(p)){G.ph='zroll';log('The dead stir — roll for zombie speed.')}else startAfterZ();sync()}
-function endTurn(){if(G.win||G.ph==='place'||rolling)return;zphase();const al=G.P.filter(p=>p.ok);
+function endTurn(force){if(G.win||(G.ph==='place'&&!force)||rolling)return;zphase();const al=G.P.filter(p=>p.ok);
  if(!al.length){G.win={t:'lose'};return sync()}if(G.P.length>1&&al.length===1){G.win={id:al[0].id,t:'last'};return sync()}
  let i=G.t,w=0;do{i=(i+1)%G.P.length;if(i===0)w=1}while(!G.P[i].ok);if(w)G.rd++;G.t=i;beginTurn()}
+const mustPlace=()=>!G.ex&&G.deck.length>0;
+function endBtn(){if(G.ph!=='move')return;if(mustPlace())return toast('Draw and place a tile first');endTurn()}
+function skipTurn(){if(G.ph==='place'&&G.drawn){G.deck.push(G.drawn);G.drawn=null;sel=null}endTurn(1)}
+const tmS=()=>{const t=Math.max(0,Math.ceil((G.dl-now())/1000));return'⏱ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function timeUp(){if(rolling||G.win||now()<G.dl)return;log(cur().name+' ran out of time.');skipTurn()}
+setInterval(()=>{if(!G||view!=='game'||G.win||!G.dl)return;const e=$('#tm');if(e){e.textContent=tmS();e.classList.toggle('lo',G.dl-now()<=10000)}
+ const late=now()-G.dl;if(late>0&&(cur().id===uid||(late>6000&&room&&R&&R.host===uid)))timeUp()},500);
 
 /* ---------- networking ---------- */
 const code=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[rnd(24)]).join('');
 const needNet=()=>NET||(toast('Multiplayer needs Firebase config (see top of file)'),false);
-async function host(pub){if(!needNet())return;const c=code();await db.ref('rooms/'+c).set({pub:pub?1:0,host:uid,hn:nm(),st:0,ts:Date.now(),cards:opt.cards?1:0,goal:opt.goal,hp:opt.hp,am:opt.ammo,zd:opt.zd,sur:opt.sur,pl:{[uid]:nm()}});enter(c)}
-async function join(c){if(!needNet())return;c=(c||'').toUpperCase().trim();const r=(await db.ref('rooms/'+c).once('value')).val();if(!r)return toast('Room not found');
- const n=Object.keys(r.pl||{});if(r.st&&!n.includes(uid))return toast('Game already started');if(n.length>=6&&!n.includes(uid))return toast('Room full');
- await db.ref('rooms/'+c+'/pl/'+uid).set(nm());enter(c)}
+let lobQ=null;
+async function host(){if(!needNet())return;let c;const o=LO;
+ try{for(let i=0;i<8;i++){c=code();if(!(await db.ref('rooms/'+c).once('value')).exists())break}
+  await Promise.all([db.ref('states/'+c).remove(),db.ref('chats/'+c).remove()].map(p=>Promise.resolve(p).catch(()=>{})));
+  await db.ref('rooms/'+c).set({pub:o.pub?1:0,host:uid,hn:nm(),st:0,ts:Date.now(),cards:o.cards?1:0,goal:o.goal,hp:o.hp,am:o.ammo,zd:o.zd,sur:o.sur,tm:o.timer||0,ch:o.chat?1:0,pl:{[uid]:nm()}});enter(c)}
+ catch(e){toast('Could not create lobby: '+e.message)}}
+async function join(c){if(!needNet())return;c=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4)return toast('Enter the 4-letter room code');
+ try{const r=(await db.ref('rooms/'+c).once('value')).val();if(!r)return toast('Room not found');
+  if(r.st&&!Object.keys(r.pl||{}).includes(uid))return toast('Game already started');
+  const t=await db.ref('rooms/'+c+'/pl').transaction(pl=>{pl=pl||{};if(pl[uid])return pl;if(Object.keys(pl).length>=6)return;
+   const used=Object.values(pl).map(x=>String(x).toLowerCase()),b=nm();let nn=b,k=1;while(used.includes(nn.toLowerCase()))nn=b+' ('+(++k)+')';pl[uid]=nn;return pl});
+  if(!t.committed)return toast('Room full');enter(c)}catch(e){toast('Could not join: '+e.message)}}
 function enter(c){room=c;view='room';stopLobbies();
- db.ref('rooms/'+c).on('value',s=>{R=s.val();if(!R&&view!=='menu'){leave(true);toast('Room closed')}else render()});
- db.ref('states/'+c).on('value',s=>{if(s.val()){G=JSON.parse(s.val());view='game'}render()});render()}
-async function startMP(){const ids=Object.entries(R.pl).map(([id,n])=>({id,name:n}));
- G=newGame(shuf(ids),{cards:!!R.cards,goal:R.goal,hp:R.hp,ammo:R.am,zd:R.zd||3,sur:R.sur||30});await db.ref('states/'+room).set(JSON.stringify(G));db.ref('rooms/'+room+'/st').set(1)}
-function leave(quiet){if(room&&NET){db.ref('rooms/'+room).off();db.ref('states/'+room).off();
-  if(!quiet&&R&&!R.st){if(R.host===uid)db.ref('rooms/'+room).remove();else db.ref('rooms/'+room+'/pl/'+uid).remove()}}room=null;R=null;G=null;view='menu';render()}
-function openLobbies(){if(!needNet())return;view='lobbies';
- db.ref('rooms').orderByChild('pub').equalTo(1).limitToLast(30).on('value',s=>{const o=s.val()||{};
-  L=Object.entries(o).filter(([c,r])=>!r.st&&Date.now()-r.ts<72e5).map(([c,r])=>({c,hn:r.hn,n:Object.keys(r.pl||{}).length,g:r.goal,cd:r.cards}));render()});render()}
-const stopLobbies=()=>{if(NET)db.ref('rooms').off()};
+ db.ref('rooms/'+c).on('value',s=>{if(room!==c)return;R=s.val();if(!R&&view!=='menu'){leave(true);toast('Room closed')}else render()});
+ db.ref('states/'+c).on('value',s=>{if(room!==c)return;if(s.val()){G=JSON.parse(s.val());view='game'}render()});render()}
+async function startMP(){if(!R||R.host!==uid)return;const ids=Object.entries(R.pl).map(([id,n])=>({id,name:n}));
+ G=newGame(shuf(ids),{cards:!!R.cards,goal:R.goal,hp:R.hp,ammo:R.am,zd:R.zd||3,sur:R.sur||30,timer:R.tm||0});await db.ref('states/'+room).set(JSON.stringify(G));db.ref('rooms/'+room+'/st').set(1)}
+function leave(quiet){
+ if(!quiet&&room&&G&&G.P.length>1&&!G.win){const me=G.P.find(p=>p.id===uid);if(me&&me.ok){me.ok=0;log(me.name+' abandons the group.');if(cur().id===uid)skipTurn();else sync()}}
+ chatStop();stopLobbies();
+ if(room&&NET){db.ref('rooms/'+room).off();db.ref('states/'+room).off();
+  if(!quiet&&R&&!R.st){if(R.host===uid){db.ref('rooms/'+room).remove();Promise.resolve(db.ref('chats/'+room).remove()).catch(()=>{})}else db.ref('rooms/'+room+'/pl/'+uid).remove()}}
+ room=null;R=null;G=null;view='menu';render()}
+function openLobbies(){if(!needNet())return;view='lobbies';stopLobbies();
+ lobQ=db.ref('rooms').orderByChild('pub').equalTo(1).limitToLast(30);
+ lobQ.on('value',s=>{const o=s.val()||{};
+  L=Object.entries(o).filter(([c,r])=>r&&!r.st&&Date.now()-r.ts<72e5).map(([c,r])=>({c,hn:r.hn,n:Object.keys(r.pl||{}).length,g:r.goal,cd:r.cards,tm:r.tm,ch:r.ch}));if(view==='lobbies')render()});render()}
+const stopLobbies=()=>{if(lobQ){try{lobQ.off()}catch(e){}lobQ=null}};
 const solo=()=>{G=newGame([{id:uid,name:nm()}],{...opt});room=null;view='game';render()};
 
 /* ---------- rendering ---------- */
 const btn=(t,f,c='',dis)=>`<button class="${c}" ${dis?'disabled':''} onclick='${f}'>${t}</button>`;
-const num=(k,lo,hi)=>`<input type=number min=${lo} max=${hi} value=${opt[k]} onchange="opt.${k}=Math.max(${lo},Math.min(${hi},+this.value||${lo}))">`;
+const goView=v=>{if(v!=='lobbies')stopLobbies();view=v;render()};
+const num=(k,a,b,mp)=>`<input type=number min=${a} max=${b} value=${(mp?LO:opt)[k]} onchange="${mp?'LO':'opt'}.${k}=Math.max(${a},Math.min(${b},+this.value||${a}))">`;
+const TMS=[[0,'Off'],[30,'30 s'],[60,'1 min'],[90,'90 s'],[120,'2 min'],[180,'3 min'],[300,'5 min']];
+function setH(mp){const o=mp?LO:opt,n=mp?'LO':'opt';return`<div class=row><span>Life</span>${num('hp',1,9,mp)}<span>Bullets</span>${num('ammo',0,20,mp)}<span>Kills to evacuate</span>${num('goal',1,40,mp)}<span>Zombies wake on round</span>${num('zd',1,30,mp)}<span>Surplus truck: 1 in</span>${num('sur',2,200,mp)}</div>
+<label><input type=checkbox ${o.cards?'checked':''} onchange="${n}.cards=this.checked"> Ability cards mode</label><br><small>Off = card-free variant. Map tiles are always drawn.</small>
+<div class=row><span>Turn timer</span><select onchange="${n}.timer=+this.value">${TMS.map(([v,t])=>`<option value=${v} ${(o.timer||0)===v?'selected':''}>${t}</option>`).join('')}</select></div>
+${mp?`<label><input type=checkbox ${LO.chat?'checked':''} onchange="LO.chat=this.checked"> In-game chat and private messages</label>`:''}`}
 function menuH(){return`<div class=wrap><h1>Last Chopper <span>Out</span></h1><div class=hz></div>
 <p class=mut>Cross the dead city, put the horde down, reach the helipad. 1–6 survivors.</p>
 <div class=card><h3>Callsign</h3><input type=text value="${nm()}" maxlength=14 oninput="localStorage.nm=this.value">
-<h3>Rules</h3><div class=row><span>Life</span>${num('hp',1,9)}<span>Bullets</span>${num('ammo',0,20)}<span>Kills to evacuate</span>${num('goal',1,40)}<span>Zombies wake on round</span>${num('zd',1,30)}<span>Surplus truck: 1 in</span>${num('sur',2,200)}</div>
-<label><input type=checkbox ${opt.cards?'checked':''} onchange="opt.cards=this.checked"> Ability cards mode</label><br><small>Off = card-free variant. Map tiles are always drawn.</small><br><label><input type=checkbox ${localStorage.noanim==='1'?'checked':''} onchange="localStorage.noanim=this.checked?1:0"> Disable roll animation (this device)</label></div>
-<div class=card>${btn('▶ Solo','solo()','go')}<hr style="border-color:#0d0d0c">${btn('Host private room','host(0)','g')}${btn('Host public lobby','host(1)','g')}${btn('Active lobbies','openLobbies()','g')}
+<label><input type=checkbox ${localStorage.noanim==='1'?'checked':''} onchange="localStorage.noanim=this.checked?1:0"> Disable roll animation (this device)</label></div>
+<div class=card><h3>Solo rules</h3>${setH(0)}<br>${btn('▶ Solo','solo()','go')}</div>
+<div class=card><h3>Multiplayer</h3>${btn('Host a lobby','goView("create")','g')}${btn('Active lobbies','openLobbies()','g')}
 <div class=row><input type=text id=jc placeholder="ROOM CODE" maxlength=4 style="width:150px;text-transform:uppercase">${btn('Join','join($("#jc").value)')}</div>${NET?'':'<small class=w>Multiplayer offline: add Firebase config.</small>'}</div>
-<details class=card><summary>How to play</summary><small>Each map tile is a 3×3 block and every square is a location you can walk to. Roll for movement and click a highlighted square. Zombies don't block you, but ending a move on their square forces a fight, and you keep any movement you have left afterwards. <b>Combat:</b> roll — 4–6 kills one zombie. On 1–3 spend bullets to add to the roll until it reaches 4, or re-roll for 1 life (as often as you dare). <b>Bonus move:</b> spend 1 bullet to roll more movement. <b>Explore:</b> once per turn draw a tile, then choose its slot and rotation next to your tile (roads must match). Dead-end buildings (Hospital, Armory, Mansion) hold 2–6 zombies and pickups: ♥ health (+1 life) and ▲ bullet (+1), one item per square, collected automatically when you step on a zombie-free square. Streets are empty, except the rare Military Surplus truck. Zombies sleep until the set round, then a speed roll decides how fast they hunt. Reach the Helipad with enough kills and evacuate.</small></details></div>`}
-function lobbiesH(){return`<div class=wrap><h1>Active <span>Lobbies</span></h1><div class=hz></div>${L.length?L.map(r=>`<div class="card row"><b>${r.c}</b> ${r.hn} · ${r.n}/6 · ${r.g} kills · ${r.cd?'cards':'no cards'}<span style="flex:1"></span>${btn('Join',`join("${r.c}")`)}</div>`).join(''):'<p class=mut>No open public games. Host one!</p>'}${btn('← Back',"stopLobbies();view='menu';render()",'g')}</div>`}
-function roomH(){if(!R)return'<div class=wrap>Connecting…</div>';const ps=Object.values(R.pl||{});
- return`<div class=wrap><h1>Staging <span>Area</span></h1><div class=hz></div><div class=card><small>${R.pub?'Public lobby':'Private room'} — share this code</small><div class=code>${room}</div></div>
-<div class=card><h3>Survivors (${ps.length}/6)</h3>${ps.map(n=>'<div>■ '+n+'</div>').join('')}<small>${R.cards?'Ability cards':'No cards'} · ${R.hp} life · ${R.am} bullets · ${R.goal} kills</small></div>
+<details class=card><summary>How to play</summary><small>Each map tile is a 3×3 block and every square is a location you can walk to. Roll for movement and click a highlighted square. Zombies don't block you, but ending a move on their square forces a fight, and you keep any movement you have left afterwards. <b>Combat:</b> roll — 4–6 kills one zombie. On 1–3 spend bullets to add to the roll until it reaches 4, or re-roll for 1 life (as often as you dare). <b>Bonus move:</b> spend 1 bullet to roll more movement. <b>Explore:</b> you must draw and place one tile every turn. Choose any open slot along the edge of the map, anywhere, and a rotation (roads must connect). You can't end your turn until you have. Dead-end buildings (Hospital, Armory, Mansion) hold 2–6 zombies and pickups: ♥ health (+1 life) and ▲ bullet (+1), one item per square, collected automatically when you step on a zombie-free square. Streets are empty, except the rare Military Surplus truck. Zombies sleep until the set round, then a speed roll decides how fast they hunt. Reach the Helipad with enough kills and evacuate. <b>Timer:</b> if enabled, a turn that runs out is skipped. <b>Chat:</b> multiplayer lobbies can have a public chat plus private messages to a single player.</small></details></div>`}
+function createH(){return`<div class=wrap><h1>Create <span>Lobby</span></h1><div class=hz></div>
+<div class=card><h3>Visibility</h3><label><input type=radio name=vis ${LO.pub?'':'checked'} onchange="LO.pub=0"> Private — join with a room code</label><br><label><input type=radio name=vis ${LO.pub?'checked':''} onchange="LO.pub=1"> Public — listed in Active lobbies</label></div>
+<div class=card><h3>Game settings</h3>${setH(1)}</div>
+${btn('Create lobby','host()','go')}${btn('← Back','goView("menu")','g')}${NET?'':'<p class=w>Multiplayer offline: add Firebase config.</p>'}</div>`}
+function lobbiesH(){return`<div class=wrap><h1>Active <span>Lobbies</span></h1><div class=hz></div>${L.length?L.map(r=>`<div class="card row"><b>${esc(r.c)}</b> ${esc(clean(r.hn))} · ${r.n}/6 · ${esc(r.g)} kills · ${r.cd?'cards':'no cards'}${r.tm?' · '+esc(r.tm)+'s timer':''}${r.ch?' · chat':''}<span style="flex:1"></span>${btn('Join',`join("${String(r.c).replace(/[^A-Z0-9]/g,'')}")`)}</div>`).join(''):'<p class=mut>No open public games. Host one!</p>'}${btn('← Back','goView("menu")','g')}</div>`}
+function roomH(){if(!R)return'<div class=wrap>Connecting…</div>';const ps=Object.entries(R.pl||{});
+ return`<div class=wrap><h1>Staging <span>Area</span></h1><div class=hz></div><div class=card><small>${R.pub?'Public lobby':'Private room'} — share this code</small><div class=code>${esc(room)}</div></div>
+<div class=card><h3>Survivors (${ps.length}/6)</h3>${ps.map(([id,n])=>'<div>■ '+esc(clean(n))+(id===R.host?' <small>(host)</small>':'')+(id===uid?' <small>(you)</small>':'')+'</div>').join('')}<small>${R.cards?'Ability cards':'No cards'} · ${esc(R.hp)} life · ${esc(R.am)} bullets · ${esc(R.goal)} kills · zombies wake round ${esc(R.zd||3)} · timer ${R.tm?esc(R.tm)+'s':'off'} · chat ${R.ch?'on':'off'}</small></div>
 ${R.host===uid?btn('Start game','startMP()','go'):'<p class=mut>Waiting for host…</p>'}${btn('Leave','leave()','g')}</div>`}
 function mapH(){const p=cur(),me=p.id===uid&&!G.win;let D={},sl=[];
- if(me&&G.ph==='move'&&G.mv>0)D=bfs(p.x,p.y,G.mv).D;if(me&&G.ph==='place')sl=slots(G.drawn,p);if(dvOn()&&dv.tile)sl=devSlots();
+ if(me&&G.ph==='move'&&G.mv>0)D=bfs(p.x,p.y,G.mv).D;if(me&&G.ph==='place')sl=slots(G.drawn);if(dvOn()&&dv.tile)sl=devSlots();
  const ks=Object.keys(G.T).map(k=>k.split(',').map(Number)),X=ks.map(a=>a[0]),Y=ks.map(a=>a[1]),x0=Math.min(...X)-1,x1=Math.max(...X)+1,y0=Math.min(...Y)-1,y1=Math.max(...Y)+1;
  let h=`<div id=grid style="--z:${Z}px;grid-template-columns:repeat(${x1-x0+1},calc(var(--z)*3))">`;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=G.T[K(x,y)];
@@ -241,8 +284,8 @@ function actsH(){const p=cur(),[k,t]=tileAt(p);if(G.win||rolling)return'';if(p.i
  const z=G.Z[K(p.x,p.y)]||0;let h='<h3>Your turn</h3>';
  if(G.ph==='zroll')h+=`<p class=w>The dead are stirring. Roll for zombie speed${G.P.length===1?' (3 dice, highest counts)':''}.</p>`+btn('🎲 Roll zombie speed','zroll()','go');
  if(G.ph==='roll')h+=btn('🎲 Roll movement','roll()','go');
- if(G.ph==='move')h+=`<p>Moves left: <b>${G.mv}</b>${G.mv?' — click a glowing square.':''}</p>`+btn('+ Bonus move (1 bullet)','more()','',p.ammo<1)+btn('Explore (draw tile)','explore()','',G.ex)+btn('End turn','endTurn()','g');
- if(G.ph==='place')h+=`<p class=w>Pick a + slot, rotate, then place.</p>`+btn('⟳ Rotate','spin()','g',!sel)+btn('Place tile','place()','go',!sel);
+ if(G.ph==='move')h+=`<p>Moves left: <b>${G.mv}</b>${G.mv?' — click a glowing square.':''}</p>`+btn('+ Bonus move (1 bullet)','more()','',p.ammo<1)+btn('Explore (draw tile)','explore()','go',G.ex||!G.deck.length)+btn('End turn','endBtn()','g',mustPlace())+(mustPlace()?'<p class=w>You must draw and place a tile before ending your turn.</p>':'');
+ if(G.ph==='place')h+=`<p class=w>Pick any + slot on the map edge, rotate, then place.</p>`+btn('⟳ Rotate','spin()','g',!sel)+btn('Place tile','place()','go',!sel);
  if(G.ph==='fight'){h+=`<p class=w>${z} zombie(s) here. You must roll!</p>`;
   if(G.rv===null)h+=btn('🎲 Attack roll','attack()','go');
   else{const n=4-G.rv;h+=`<p>Rolled <b>${G.rv}</b> — need 4.</p>`+btn('+1 bullet','spend(1)','',p.ammo<1)+(n>1?btn('Spend '+n+' bullets','spend('+n+')','',p.ammo<n):'')+btn('Re-roll (−1 life)','reroll(0)','g')}}
@@ -250,13 +293,13 @@ function actsH(){const p=cur(),[k,t]=tileAt(p);if(G.win||rolling)return'';if(p.i
  if((G.cards||dvOn())&&p.cd.length)h+='<h3>Ability cards</h3>'+p.cd.map((c,i)=>btn(CARDS[c][0]+'<br><small>'+CARDS[c][1]+'</small>',`useCard(${i})`,'g')).join('');return h}
 function gameH(){const w=G.win,wn=w&&w.id?G.P.find(p=>p.id===w.id).name:'',solo=G.P.length===1,
  zs=G.zs>0?G.zs+' sq/turn'+(solo?' ('+Math.max(0,G.zt)+' turns left)':''):G.rd>=G.cfg.zd?'awaiting speed roll':'dormant until round '+G.cfg.zd;
- return`<div id=game><div class=zm>${btn('+','zoom(1.2)')}${btn('−','zoom(.83)')}</div><div id=map>${mapH()}</div><div class=side><h1 style="font-size:24px">Last Chopper <span>Out</span></h1><small>Round ${G.rd} · deck ${G.deck.length}${room?' · room '+room:''}<br>Zombies: ${zs}</small>
+ return`<div id=game><div class=zm>${btn('+','zoom(1.2)')}${btn('−','zoom(.83)')}</div><div id=map>${mapH()}</div><div class=side><h1 style="font-size:24px">Last Chopper <span>Out</span></h1><small>Round ${G.rd} · deck ${G.deck.length}${room?' · room '+room:''}<br>Zombies: ${zs}</small>${G.dl?`<div id=tm class=tm>${tmS()}</div>`:''}
 ${G.P.map((p,i)=>`<div class="pc ${i===G.t?'on':''} ${p.ok?'':'dead'}"><b style="color:${p.c}">■ ${p.name}</b> · ♥ ${p.hp} · ▲ ${p.ammo} · ☠ ${p.k}/${G.goal}</div>`).join('')}
 ${dieH()}${actsH()}<div id=log>${G.log.slice(-12).reverse().map(l=>'<div>'+l+'</div>').join('')}</div><br>${btn('Quit',"leave()",'g')}${G.P.length===1&&!room?btn('Dev','devToggle()','g'):''}</div></div>
 ${w?`<div class=ov><div><h1>${w.t==='lose'?'Overrun':w.t==='last'?wn+' <span>survives</span>':wn+' <span>escapes!</span>'}</h1><p>${w.t==='lose'?'Everyone is dead.':'The chopper lifts off.'}</p>${btn('Main menu','leave(true)')}</div></div>`:''}`}
 function zoom(f){const m=$('#map'),a=m.scrollLeft+m.clientWidth/2,b=m.scrollTop+m.clientHeight/2,o=Z;Z=Math.max(18,Math.min(110,Z*f));const r=Z/o;render();const n=$('#map');n.scrollLeft=a*r-n.clientWidth/2;n.scrollTop=b*r-n.clientHeight/2}
 function render(){const m=$('#map'),sv=m&&view==='game'?[m.scrollLeft,m.scrollTop]:null;
- $('#app').innerHTML=({menu:menuH,lobbies:lobbiesH,room:roomH,game:()=>G?gameH():''})[view]()+(msg?`<div id=msg>${msg}</div>`:'');
+ $('#app').innerHTML=({menu:menuH,create:createH,lobbies:lobbiesH,room:roomH,game:()=>G?gameH():''})[view]()+(msg?`<div id=msg>${msg}</div>`:'');
  const n=$('#map');if(!n)return;const f=G.rd+':'+G.t;if(f!==lastF||!sv){lastF=f;const e=$('#me');if(e)e.scrollIntoView({block:'center',inline:'center'})}else n.scrollTo(sv[0],sv[1])}
 let dr=null;
 document.addEventListener('pointerdown',e=>{const m=e.target.closest&&e.target.closest('#map');if(m&&!e.target.closest('button'))dr={x:e.clientX,y:e.clientY,l:m.scrollLeft,t:m.scrollTop,m,mv:0}});
@@ -337,11 +380,41 @@ Force dice <select id=dvf onchange="dv.force=+this.value">${[0,1,2,3,4,5,6].map(
 <button onclick="zphase();sync()">Run zombie phase</button><button onclick="G.deck=[];sync()">Empty deck</button><button onclick="evac()">Win</button></details>
 <details open><summary>Console</summary><div id=dvc></div><input id=dvin placeholder="type help"></details></div>`;
  document.body.appendChild(d);d.querySelector('#dvin').addEventListener('keydown',e=>{if(e.key==='Enter'){dvCmd(e.target.value);e.target.value=''}});devSel();dvo('Dev console ready. Type help.')})();
-const _render=render;render=function(){const t=performance.now();_render();dv.rt=performance.now()-t;dv.rc++;const e=$('#dev');if(e){e.style.display=dvOn()?'block':'none';if(dvOn())devInfo()}};
+const _render=render;render=function(){const t=performance.now();_render();dv.rt=performance.now()-t;dv.rc++;chatSync();const e=$('#dev');if(e){e.style.display=dvOn()?'block':'none';if(dvOn())devInfo()}};
 setInterval(devInfo,400);
 let fr=0,ft=performance.now();(function f(){fr++;const n=performance.now();if(n-ft>=1000){dv.fps=Math.round(fr*1000/(n-ft));fr=0;ft=n}requestAnimationFrame(f)})();
 const _cl=console.log;console.log=(...a)=>{_cl(...a);dvo(a.map(x=>typeof x==='object'?JSON.stringify(x).slice(0,300):x).join(' '))};
 addEventListener('error',e=>dvo('ERR '+e.message+' @line '+e.lineno));addEventListener('unhandledrejection',e=>dvo('REJECTED '+e.reason));
 document.addEventListener('keydown',e=>{if(e.key==='`'&&e.target.tagName!=='INPUT'&&G&&view==='game'&&G.P.length===1&&!room)devToggle()});
+/* ---------- chat (multiplayer only; public + private messages) ---------- */
+const chat={open:true,tab:'all',pub:[],dm:{},unread:{},lis:{},room:null,sig:''};
+const pk=id=>[uid,id].sort().join('_'),hhmm=t=>{const d=new Date(+t||0);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},
+ ccol=id=>{const p=G&&G.P&&G.P.find(q=>q.id===id);return p?p.c:'#d9a42b'};
+function chatBuild(){const d=document.createElement('div');d.id='chat';
+ d.innerHTML='<div class=ch onclick="chatTog()"><b>CHAT <span id=cbd></span></b><span id=car>▾</span></div><div class=cb><div id=ctabs></div><div id=cmsg></div><div class=cr><input id=cin maxlength=300 placeholder="Message…" autocomplete=off><button onclick="chatSend()">Send</button></div></div>';
+ document.body.appendChild(d);d.querySelector('#cin').addEventListener('keydown',e=>{if(e.key==='Enter')chatSend()})}
+function chatStart(){chatStop();chat.room=room;const q=db.ref('chats/'+room+'/pub').limitToLast(100);chat.lis.all=q;q.on('child_added',s=>chatIn('all',s.val()))}
+function chatStop(){Object.values(chat.lis).forEach(q=>{try{q.off()}catch(e){}});chat.lis={};chat.pub=[];chat.dm={};chat.unread={};chat.tab='all';chat.room=null;chat.sig=''}
+function chatRoster(){Object.keys((R&&R.pl)||{}).forEach(id=>{if(id===uid||chat.lis[id])return;chat.dm[id]=chat.dm[id]||[];
+ const q=db.ref('chats/'+room+'/dm/'+pk(id)).limitToLast(100);chat.lis[id]=q;q.on('child_added',s=>chatIn(id,s.val()))})}
+function chatIn(k,m){if(!m||typeof m!=='object')return;const l=k==='all'?chat.pub:(chat.dm[k]=chat.dm[k]||[]);l.push(m);if(l.length>200)l.shift();
+ if(m.u!==uid&&!(chat.open&&chat.tab===k))chat.unread[k]=(chat.unread[k]||0)+1;chatTabs();chatBadge()}
+function chatBadge(){const n=Object.values(chat.unread).reduce((a,b)=>a+b,0),e=$('#cbd');if(e)e.innerHTML=n?`<i class=bd>${n}</i>`:''}
+function chatTabs(){const e=$('#ctabs');if(!e)return;const ids=Object.keys((R&&R.pl)||{}).filter(i=>i!==uid);if(chat.tab!=='all'&&!ids.includes(chat.tab))chat.tab='all';
+ const b=(k,t)=>`<button class="g ${chat.tab===k?'on':''}" onclick="chatTab('${k}')">${t}${chat.unread[k]?`<i class=bd>${chat.unread[k]}</i>`:''}</button>`;
+ e.innerHTML=b('all','All')+ids.map(i=>b(i,'✉ '+esc(clean(R.pl[i])))).join('');chatMsgs()}
+function chatMsgs(){const e=$('#cmsg');if(!e)return;const t=chat.tab,l=t==='all'?chat.pub:(chat.dm[t]||[]);
+ e.innerHTML=(t==='all'?'':`<small>Private chat with ${esc(clean((R&&R.pl&&R.pl[t])||'player'))}. Other players can't see it.</small>`)
+  +l.map(m=>`<div class="m ${t==='all'?'':'dm'}"><small>${hhmm(m.t)}</small> <b style="color:${ccol(m.u)}">${esc(clean(m.n))}</b>: ${esc(m.m)}</div>`).join('');e.scrollTop=1e9}
+function chatTab(k){chat.tab=k;chat.unread[k]=0;chatTabs();chatBadge();const i=$('#cin');if(i)i.focus()}
+function chatTog(){chat.open=!chat.open;if(chat.open)chat.unread[chat.tab]=0;const e=$('#chat');if(e)e.classList.toggle('min',!chat.open);chatBadge();chatTabs()}
+function chatSend(){const i=$('#cin');if(!i||!room||!NET)return;const t=i.value.trim().slice(0,300);if(!t)return;i.value='';
+ const m={u:uid,n:clean((R&&R.pl&&R.pl[uid])||nm()),t:now(),m:t},p=chat.tab==='all'?'/pub':'/dm/'+pk(chat.tab);
+ Promise.resolve(db.ref('chats/'+room+p).push(m)).catch(()=>toast('Chat blocked — add the "chats" database rule'))}
+function chatSync(){const e=$('#chat');if(!e)return;const on=!!(room&&NET&&R&&R.ch&&(view==='room'||view==='game'));e.style.display=on?'flex':'none';if(!on)return;
+ e.className=(view==='game'?'ingame':'lobby')+(chat.open?'':' min');if(chat.room!==room)chatStart();chatRoster();
+ const sig=Object.entries(R.pl||{}).join('|')+'#'+chat.tab;if(sig!==chat.sig){chat.sig=sig;chatTabs()}}
+chatBuild();
+
 render();
 </script></body></html>
