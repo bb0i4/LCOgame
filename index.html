@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Chopper Out</title>
+<!--
+MULTIPLAYER SETUP (solo works with no setup)
+1. console.firebase.google.com -> new project -> Build -> Realtime Database -> Create.
+2. Project settings -> add a Web app -> paste its config into FB_CONFIG below.
+3. Realtime Database -> Rules:
+ {"rules":{"rooms":{".read":true,".indexOn":["pub"],"$c":{".write":true}},"states":{"$c":{".read":true,".write":true}}}}
+4. Upload this file as index.html to a GitHub repo -> Settings -> Pages.
+-->
+<style>
+*{box-sizing:border-box;border-radius:0!important}
+:root{--bone:#ddd5c0;--rust:#c8642a;--blood:#b3261e;--amb:#d9a42b}
+body{margin:0;background:#151513 var(--bg);color:var(--bone);font:15px/1.4 'Courier New',monospace}
+h1{font:900 clamp(30px,6vw,54px) Impact,'Arial Black',sans-serif;letter-spacing:3px;margin:0;color:var(--rust);text-transform:uppercase;text-shadow:3px 3px 0 #000}
+h1 span{color:var(--bone)}h3{margin:6px 0;color:var(--amb);text-transform:uppercase;font-size:13px;letter-spacing:2px}
+.wrap{max-width:620px;margin:0 auto;padding:26px 16px}
+.card,.side{background:#2a2926 var(--pn);border:3px solid #0d0d0c;box-shadow:inset 0 0 0 2px #4a463e}.card{padding:14px;margin:12px 0}
+.hz{height:10px;background:repeating-linear-gradient(-45deg,var(--amb) 0 14px,#0d0d0c 14px 28px);margin:10px 0}
+button,input,select{font:inherit;border:2px solid #0d0d0c;background:#1b1a18;color:var(--bone);padding:8px 12px}
+input[type=number]{width:70px}
+button{cursor:pointer;background:#6b3a1f var(--rs);font-weight:900;text-transform:uppercase;letter-spacing:1px;box-shadow:inset 0 0 0 2px #0005,3px 3px 0 #000;margin:4px 4px 4px 0}
+button:active{transform:translate(2px,2px);box-shadow:none}button.g{background:#3a3832 var(--pn)}button.go{background:#8a6a14 var(--rs);color:#fff3c0}
+button:disabled{opacity:.4;cursor:not-allowed}
+input[type=text]{width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.code{font:900 40px Impact,monospace;letter-spacing:10px;color:var(--amb)}small,.mut{color:#9a9482}.w{color:var(--amb)}
+#game{position:relative;display:grid;grid-template-columns:1fr 310px;height:100vh}
+#map{overflow:auto;background:#101010 var(--bg);cursor:grab;touch-action:pan-x pan-y}
+#grid{display:grid;width:max-content;margin:auto;padding:60px}
+.tl{width:calc(var(--z)*3);height:calc(var(--z)*3);background-size:100% 100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.gh{display:flex;border:3px dashed var(--amb);align-items:center;justify-content:center;color:var(--amb);font-size:34px;cursor:pointer;background-color:#d9a42b18}.gh.on{border-style:solid}
+.c{position:relative}.c.rc{background:#d9a42b55;outline:2px solid var(--amb);outline-offset:-2px;cursor:pointer}
+.zb{position:absolute;inset:30% 6% 6% 30%;z-index:1;background:#6e1812;border:2px solid #000;color:#fff;font-size:calc(var(--z)*.4);font-family:Impact,sans-serif;display:flex;align-items:center;justify-content:center;font-style:normal;box-shadow:0 0 0 2px #b3261e}
+.pp{z-index:3;position:absolute;bottom:2px;width:46%;height:46%;border:2px solid #000;color:#000;font-size:calc(var(--z)*.3);font-weight:900;display:flex;align-items:center;justify-content:center}
+.side{padding:12px;overflow:auto;border-width:0 0 0 3px}
+.pc{border:2px solid #0d0d0c;background:#0003;padding:6px 8px;margin:6px 0;font-size:13px}.pc.on{border-color:var(--amb)}.pc.dead{opacity:.4;text-decoration:line-through}
+.die{display:inline-flex;width:54px;height:54px;border:3px solid var(--bone);background:#111;font:900 34px Impact;align-items:center;justify-content:center;color:var(--amb);vertical-align:middle;margin-right:8px}
+#log{font-size:12px;color:#a9a390;max-height:170px;overflow:auto;border-top:2px solid #0d0d0c;margin-top:8px;padding-top:6px}
+.ov{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:9}.ov>div{background:#2a2926 var(--pn);border:4px solid var(--amb);padding:28px;text-align:center}
+#msg{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--blood);color:#fff;padding:6px 14px;z-index:20;border:2px solid #000}
+.zm{position:absolute;left:12px;top:12px;z-index:6}.it{position:absolute;left:5%;top:5%;width:40%;height:40%;z-index:2;text-decoration:none}.it svg{width:100%;height:100%;display:block}.zm button{width:40px;padding:6px 0;margin:0 0 4px;display:block;font-size:20px}
+#dev{position:fixed;left:12px;bottom:12px;width:350px;max-width:calc(100vw - 24px);max-height:72vh;overflow:auto;z-index:15;background:#1c1b19 var(--pn);border:3px solid var(--amb);font-size:12px;display:none}
+#dev .dh{display:flex;justify-content:space-between;align-items:center;background:var(--amb);color:#000;padding:2px 6px;position:sticky;top:0}#dev .db{padding:6px}#dev.min .db{display:none}
+#dev button{padding:3px 8px;font-size:11px;margin:2px}#dev .dh button{padding:0 8px}#dev summary{cursor:pointer;color:var(--amb);margin:4px 0}#dev select,#dev input{padding:3px;font-size:12px}
+#dvi{margin:0 0 6px;font-size:11px;white-space:pre-wrap;color:#9fd08a}#dvc{height:130px;overflow:auto;background:#000a;padding:4px;white-space:pre-wrap;font-size:11px}#dvin{width:100%}.c.dt{cursor:crosshair;outline:1px dashed #d9a42b88;outline-offset:-1px}
+@media(max-width:760px){#game{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}}
+</style></head><body><div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const FB_CONFIG={apiKey:"AIzaSyAFh9Ff1ipsc3RT2K7cfa5Sw-oZi2L4_qE",authDomain:"lco-database.firebaseapp.com",databaseURL:"https://lco-database-default-rtdb.firebaseio.com",projectId:"lco-database",storageBucket:"lco-database.firebasestorage.app",messagingSenderId:"94484295637",appId:"1:94484295637:web:31f86b57dc3915951d975c"};
+const NET=!!window.firebase&&!FB_CONFIG.databaseURL.includes("YOUR-");let db;if(NET){firebase.initializeApp(FB_CONFIG);db=firebase.database()}
+const $=s=>document.querySelector(s),rnd=n=>Math.floor(Math.random()*n),d6=()=>dv.force||1+rnd(6),K=(x,y)=>x+","+y;
+const DX=[0,1,0,-1],DY=[-1,0,1,0],SQ=[[1,0],[2,1],[1,2],[0,1]],COLS=['#d9a42b','#8fae5a','#c8642a','#b58ad9','#d96a8a','#6fb0a0'];
+const uid=sessionStorage.uid||(sessionStorage.uid=Math.random().toString(36).slice(2,10));
+let G=null,room=null,R=null,L=[],view='menu',msg='',Z=44,sel=null,moved=false,lastF='';
+let dv={open:0,tile:null,rot:0,spawn:1,tool:'',n:0,fps:0,rt:0,rc:0,god:0,inf:0,freeze:0,force:0};let opt={cards:false,goal:12,hp:3,ammo:5,zd:3,sur:30};
+const nm=()=>(localStorage.nm||'Survivor').slice(0,14),cur=()=>G.P[G.t],rot=(o,k)=>o.slice(4-k)+o.slice(0,4-k);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const toast=t=>{msg=t;render();setTimeout(()=>{msg='';render()},2500)},log=t=>{G.log.push(t);if(G.log.length>40)G.log.shift();if(dv.open)dvo('· '+t)};
+
+/* ---------- procedural textures ---------- */
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hs=s=>{let h=7;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h};
+const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c};
+const spk=(x,px,py,w,h,n,cols,r)=>{for(let i=0;i<n;i++){x.fillStyle=cols[(r()*cols.length)|0];x.fillRect(px+r()*w,py+r()*h,1+r()*2,1+r()*2)}};
+const crk=(x,w,h,n,r,col)=>{x.strokeStyle=col;x.lineWidth=1;for(let i=0;i<n;i++){x.beginPath();let a=r()*w,b=r()*h;x.moveTo(a,b);for(let j=0;j<6;j++){a+=(r()-.5)*26;b+=(r()-.5)*26;x.lineTo(a,b)}x.stroke()}};
+const tex=(w,h,base,cols,n,seed)=>{const r=rng(seed);return'url('+mk(w,h,x=>{x.fillStyle=base;x.fillRect(0,0,w,h);spk(x,0,0,w,h,n,cols,r);crk(x,w,h,6,r,'#0007')}).toDataURL('image/jpeg',.8)+')'};
+(()=>{const s=document.documentElement.style;
+ s.setProperty('--bg',tex(256,256,'#1a1a19',['#242422','#121211','#2c2b28'],3500,1));
+ s.setProperty('--pn',tex(256,256,'#2d2b27',['#37352f','#23211e','#403d36'],3500,2));
+ s.setProperty('--rs',tex(128,128,'#6b3a1f',['#8a4b22','#4d2812','#a35c2a','#35190b'],2500,3))})();
+
+/* ---------- tile model & art ---------- */
+function cells(o,p){const g=[[0,0,0],[0,0,0],[0,0,0]];if(o.includes('1'))g[1][1]=1;
+ SQ.forEach(([cx,cy],i)=>{if(o[i]==='1')g[cy][cx]=1});if(p&&p!=='S'){const[cx,cy]=SQ[(o.indexOf('1')+2)%4];g[cy][cx]=2}return g}
+const GC={},cellsT=t=>GC[t.id+t.o]||(GC[t.id+t.o]=cells(t.o,t.p)),IC={};
+function img(t,o){const key=t.id+o;if(IC[key])return IC[key];const p=t.p,g=cells(o,p),r=rng(hs(t.id)),S=240,C=80,pd=p&&p!=='S'?(o.indexOf('1')+2)%4:-1;
+ const inS=(cx,cy)=>pd===0?cy===0:pd===1?cx===2:pd===2?cy===2:pd===3?cx===0:false;
+ return IC[key]=mk(S,S,x=>{
+  x.fillStyle='#37342e';x.fillRect(0,0,S,S);spk(x,0,0,S,S,3000,['#47443c','#2b2924','#514d44'],r);
+  g.forEach((row,cy)=>row.forEach((v,cx)=>{const X=cx*C,Y=cy*C;
+   if(v===1){x.fillStyle='#28282a';x.fillRect(X,Y,C,C);spk(x,X,Y,C,C,260,['#353537','#1b1b1d','#404042'],r);
+    [[0,-1],[1,0],[0,1],[-1,0]].forEach(([dx,dy])=>{const a=g[cy+dy]&&g[cy+dy][cx+dx];if(a===0&&!inS(cx+dx,cy+dy)){x.fillStyle='#6d685c';x.fillRect(dx>0?X+C-7:X,dy>0?Y+C-7:Y,dx?7:C,dy?7:C)}})}
+   else if(v===0&&!inS(cx,cy)){const q=r();
+    if(q<.5){x.fillStyle='#4d483f';x.fillRect(X+6,Y+6,C-12,C-12);x.fillStyle='#3a362f';x.fillRect(X+12+r()*20,Y+12+r()*20,16,12);x.fillRect(X+40,Y+10+r()*30,20,8);x.strokeStyle='#1f1d19';x.lineWidth=3;x.strokeRect(X+6,Y+6,C-12,C-12);spk(x,X+6,Y+6,C-12,C-12,120,['#5a554a','#3b372f'],r)}
+    else if(q<.78){x.fillStyle='#2e3a25';x.fillRect(X+3,Y+3,C-6,C-6);for(let i=0;i<9;i++){x.fillStyle=['#3f5030','#26301f','#4a4a30'][i%3];x.beginPath();x.arc(X+r()*C,Y+r()*C,6+r()*10,0,7);x.fill()}x.fillStyle='#555';x.fillRect(X+10+r()*40,Y+10+r()*40,14,9)}
+    else{x.fillStyle='#393a3d';x.fillRect(X+3,Y+3,C-6,C-6);x.fillStyle='#ffffff55';for(let i=1;i<5;i++)x.fillRect(X+i*15,Y+8,2,30);x.fillStyle=['#6b2a24','#2f4a3a','#555'][rnd(3)];x.fillRect(X+14+r()*30,Y+44,24,14)}}}));
+  x.strokeStyle='#b89a2ecc';x.lineWidth=3;x.setLineDash([10,9]);
+  o.split('').forEach((c,i)=>{if(c==='1'){x.beginPath();x.moveTo(120,120);x.lineTo(120+(DX[i])*120,120+DY[i]*120);x.stroke()}});x.setLineDash([]);
+  g.forEach((row,cy)=>row.forEach((v,cx)=>{if(v===1&&r()<.3){x.save();x.translate(cx*C+20+r()*40,cy*C+20+r()*40);x.rotate(r()*6);x.fillStyle=['#6b2a24','#2f4a3a','#5a5a5e','#6a5a2a'][rnd(4)];x.fillRect(-14,-8,28,16);x.fillStyle='#111';x.fillRect(-6,-6,12,12);x.restore()}
+   if(v===1&&r()<.25){x.fillStyle='#4a0f0e';for(let i=0;i<4;i++){x.beginPath();x.arc(cx*C+10+r()*60,cy*C+10+r()*60,3+r()*7,0,7);x.fill()}}}));
+  if(pd>=0){x.save();x.translate(S/2,S/2);x.rotate(pd*Math.PI/2);x.translate(-S/2,-S/2);
+   x.fillStyle={H:'#6a7270',A:'#4c5640',M:'#5e4435',X:'#45433e'}[p];x.fillRect(3,3,S-6,C-6);spk(x,3,3,S-6,C-6,500,['#0004','#fff2'],r);
+   if(p!=='X'){x.strokeStyle='#1d1b18';x.lineWidth=5;x.strokeRect(3,3,S-6,C-6);x.fillStyle='#0004';for(let i=0;i<4;i++)x.fillRect(14+i*56,14,34,18);x.fillStyle='#111';x.fillRect(S/2-16,C-9,32,8)}
+   x.restore();const[cx,cy]=SQ[pd],X=cx*C+40,Y=cy*C+40;x.lineWidth=4;
+   if(p==='H'){x.fillStyle='#e6e1d3';x.fillRect(X-24,Y-24,48,48);x.fillStyle='#b3261e';x.fillRect(X-18,Y-6,36,12);x.fillRect(X-6,Y-18,12,36)}
+   if(p==='A'){x.strokeStyle='#d9a42b';x.beginPath();x.arc(X,Y,20,0,7);x.moveTo(X-28,Y);x.lineTo(X+28,Y);x.moveTo(X,Y-28);x.lineTo(X,Y+28);x.stroke()}
+   if(p==='M'){x.fillStyle='#d8c9a8';x.beginPath();x.moveTo(X-26,Y);x.lineTo(X,Y-24);x.lineTo(X+26,Y);x.fill();x.fillRect(X-18,Y,36,22);x.fillStyle='#3b2a20';x.fillRect(X-5,Y+8,10,14)}
+   if(p==='X'){x.strokeStyle='#d9a42b';x.beginPath();x.arc(X,Y,30,0,7);x.stroke();x.fillStyle='#d9a42b';x.font='900 38px Impact';x.textAlign='center';x.fillText('H',X,Y+14)}}
+  if(p==='S'){x.save();x.translate(120,120);x.rotate(.5);x.fillStyle='#000a';x.fillRect(-40,-14,86,44);x.fillStyle='#4b5535';x.fillRect(-42,-20,60,40);x.fillStyle='#39422a';x.fillRect(18,-18,28,36);x.fillStyle='#222';for(let i=0;i<3;i++){x.beginPath();x.arc(-32+i*20,-22,7,0,7);x.fill();x.beginPath();x.arc(-32+i*20,22,7,0,7);x.fill()}x.fillStyle='#d8d0b0';x.font='900 20px Impact';x.fillText('★',-24,6);x.strokeStyle='#d9a42b';x.lineWidth=3;x.strokeRect(-42,-20,88,40);x.restore()}
+  x.strokeStyle='#000a';x.lineWidth=3;x.strokeRect(0,0,S,S)}).toDataURL('image/jpeg',.85)}
+
+/* ---------- engine ---------- */
+const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus'},CARDS={sprint:['Sprint','+2 movement'],med:['Field Medic','Heal 1–2 life'],ammo:['Supply Drop','+2 bullets'],molo:['Molotov','Kill all zombies where you stand'],luck:['Lucky Charm','Free re-roll in combat'],flare:['Flare','Zombies skip their next move']};
+const rc=()=>Object.keys(CARDS)[rnd(6)],spd=h=>h>=6?3:h>=3?2:1;
+let rolling=0,iv;
+function rollN(n,t,cb){if(rolling)return;const v=Array.from({length:n},d6);
+ if(localStorage.noanim==='1')return cb(v);
+ rolling=n;render();iv=setInterval(()=>document.querySelectorAll('.die.rl').forEach(e=>e.textContent=d6()),70);
+ setTimeout(()=>{clearInterval(iv);rolling=0;cb(v)},700)}
+function mkDeck(sur){const B={'4':'1111','3':'1110','s':'1010','c':'1100','d':'0010'},d=[];let n=0;
+ [['4',5],['3',8],['s',10],['c',8]].forEach(([k,c])=>{for(let i=0;i<c;i++)d.push({id:'t'+n++,b:B[k],p:k==='s'&&Math.random()<1/sur?'S':''})});
+ 'HHHHHHAAAAAMMMMM'.split('').forEach(p=>d.push({id:'t'+n++,b:B.d,p}));shuf(d);d.splice(10+rnd(14),0,{id:'t'+n++,b:B.d,p:'X'});return d}
+function newGame(pl,c){return{T:{"0,0":{id:'s0',o:'1111',p:''}},Z:{},L:{},deck:mkDeck(c.sur),cfg:c,cards:c.cards,goal:c.goal,
+ P:pl.map((p,i)=>({id:p.id,name:p.name,x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:COLS[i%6],tc:1,cd:c.cards?[rc(),rc()]:[]})),
+ t:0,ph:'roll',mv:0,rv:null,lr:null,drawn:null,ex:0,nz:0,zs:0,zt:0,rd:1,win:null,log:['Town square. Find the helipad, reach '+c.goal+' kills, get out. The dead stir on round '+c.zd+'.']}}
+function sync(){if(dvOn()){const p=G.P[0];if(dv.god)p.hp=Math.max(p.hp,9);if(dv.inf)p.ammo=Math.max(p.ammo,99)}if(room&&NET)db.ref('states/'+room).set(JSON.stringify(G));render()}
+const tkey=(x,y)=>K(Math.floor(x/3),Math.floor(y/3));
+const wk=(gx,gy)=>{const t=G.T[tkey(gx,gy)];return t?cellsT(t)[((gy%3)+3)%3][((gx%3)+3)%3]:-1};
+function bfs(sx,sy,lim){const D={[K(sx,sy)]:0},P={},q=[[sx,sy]];
+ while(q.length){const[x,y]=q.shift(),d=D[K(x,y)];if(d>=lim)continue;
+  for(let i=0;i<4;i++){const nx=x+DX[i],ny=y+DY[i],k=K(nx,ny);if(D[k]!==undefined)continue;const b=wk(nx,ny);if(b<0)continue;
+   if(tkey(x,y)!==tkey(nx,ny)&&!(wk(x,y)===1&&b===1))continue;D[k]=d+1;P[k]=K(x,y);q.push([nx,ny])}}return{D,P}}
+const poiC=(k,t)=>{const[tx,ty]=k.split(',').map(Number),d=(t.o.indexOf('1')+2)%4;return K(tx*3+SQ[d][0],ty*3+SQ[d][1])};
+const tileAt=p=>{const k=tkey(p.x,p.y);return[k,G.T[k]]};
+function collect(p){const k=K(p.x,p.y),l=G.L[k];if(!l||G.Z[k])return;
+ if(l==='h')p.hp=Math.min(G.cfg.hp+3,p.hp+1);else p.ammo++;
+ log(p.name+' picks up '+(l==='h'?'a health pack (+1 life)':'a bullet (+1)')+'.');delete G.L[k]}
+function roll(){if(G.ph!=='roll')return;rollN(1,'movement',([v])=>{G.mv=v;G.lr={v:[v],t:'movement'};G.ph='move';log(cur().name+' rolls '+v+' for movement.');sync()})}
+function more(){const p=cur();if(G.ph!=='move'||p.ammo<1)return;p.ammo--;rollN(1,'bonus',([v])=>{G.mv+=v;G.lr={v:[v],t:'bonus movement'};log(p.name+' burns a bullet for +'+v+' movement.');sync()})}
+function go(x,y){if(moved||rolling)return;const p=cur();if(p.id!==uid||G.ph!=='move')return;const d=bfs(p.x,p.y,G.mv).D[K(x,y)];if(!d)return;
+ G.mv-=d;p.x=x;p.y=y;if(G.Z[K(x,y)]){G.ph='fight';G.rv=null;log(p.name+' runs into '+G.Z[K(x,y)]+' zombie(s)!')}else collect(p);sync()}
+/* zombie speed roll */
+function needZ(p){return G.rd>=G.cfg.zd&&(G.P.length===1?(G.zs===0||G.zt<=0):(G.zs===0&&p.zr==null))}
+function chkZ(){if(G.P.length>1&&G.zs===0&&G.rd>=G.cfg.zd){const a=G.P.filter(q=>q.ok);if(a.length&&a.every(q=>q.zr!=null)){G.zs=spd(Math.max(...a.map(q=>q.zr)));G.zt=1e9;log('Zombie speed set: '+G.zs+' square(s) per turn for the rest of the game.')}}}
+function zroll(){if(G.ph!=='zroll')return;const p=cur(),solo=G.P.length===1;
+ rollN(solo?3:1,'zombie speed',v=>{const h=Math.max(...v);G.lr={v,t:'zombie speed'};
+  if(solo){G.zs=spd(h);G.zt=10;log('Highest '+h+': zombies move '+G.zs+' square(s) per turn for 10 turns.')}else{p.zr=h;log(p.name+' rolls '+h+' for zombie speed.');chkZ()}
+  startAfterZ();sync()})}
+function startAfterZ(){const p=cur();G.ph='roll';G.mv=0;if(G.Z[K(p.x,p.y)]){G.ph='fight';G.mv=-1;log(p.name+' is swarmed!')}else collect(p)}
+/* placing tiles */
+const okp=(o,tx,ty)=>{let c=0;for(let d=0;d<4;d++){const n=G.T[K(tx+DX[d],ty+DY[d])];if(n){if(n.o[(d+2)%4]!==o[d])return 0;if(o[d]==='1')c=1}}return c};
+function slots(d,p){const tx=Math.floor(p.x/3),ty=Math.floor(p.y/3),a=[];
+ for(let i=0;i<4;i++){const sx=tx+DX[i],sy=ty+DY[i];if(G.T[K(sx,sy)])continue;const seen={},rs=[];
+  for(let r=0;r<4;r++){const o=rot(d.b,r);if(!seen[o]&&okp(o,sx,sy)){seen[o]=1;rs.push(r)}}if(rs.length)a.push({tx:sx,ty:sy,rs})}return a}
+function explore(){const p=cur();if(G.ph!=='move'||G.ex)return;
+ for(let n=0;n<60&&G.deck.length;n++){const d=G.deck.shift();
+  if(slots(d,p).length){G.drawn=d;G.ph='place';G.ex=1;sel=null;log(p.name+' draws a map tile'+(d.p?' ('+NAMES[d.p]+')':'')+'.');return sync()}
+  if(d.p==='X')G.deck.push(d);else log('A tile that fits nowhere is discarded.')}
+ toast('No tile fits here — move elsewhere')}
+const pick=(x,y)=>{if(moved)return;sel={tx:x,ty:y,i:0};render()},spin=()=>{if(sel){sel.i++;render()}};
+function spawnTile(tx,ty,t){const ck=(cx,cy)=>K(tx*3+cx,ty*3+cy),all=[];for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++)all.push(ck(cx,cy));
+ const drop=(h,a)=>{const cs=shuf(all.slice());[...Array(h).fill('h'),...Array(a).fill('a')].forEach((it,i)=>{G.L[cs[i]]=it})};
+ if(t.p==='S'){shuf(all.filter((_,i)=>cellsT(t)[(i/3)|0][i%3]===1)).slice(0,2+rnd(2)).forEach(c=>G.Z[c]=1);drop(rnd(3),rnd(3))}
+ else if(t.p){shuf(all.slice()).slice(0,2+rnd(5)).forEach(c=>G.Z[c]=1);
+  if(t.p!=='X'){const pr={H:.7,A:.3,M:.5}[t.p];let h=0,a=0;for(let i=rnd(7);i>0;i--)Math.random()<pr?h++:a++;drop(h,a)}}}
+function place(){if(!sel)return toast('Choose a slot first');const p=cur(),s=slots(G.drawn,p).find(a=>a.tx===sel.tx&&a.ty===sel.ty);if(!s)return;
+ const r=s.rs[sel.i%s.rs.length],d=G.drawn,t={id:d.id,o:rot(d.b,r),p:d.p},k=K(sel.tx,sel.ty);G.T[k]=t;spawnTile(sel.tx,sel.ty,t);
+ G.drawn=null;G.ph='move';sel=null;log(p.name+' lays down '+(t.p?'the '+NAMES[t.p]:'a street')+'.');sync()}
+/* combat */
+function afterFight(){const p=cur();if(G.ph==='fight'&&!G.Z[K(p.x,p.y)]){G.rv=null;G.ph=G.mv<0?'roll':'move';if(G.mv<0)G.mv=0;log('Location clear.');collect(p)}}
+function fk(){const p=cur(),k=K(p.x,p.y);if(--G.Z[k]<=0)delete G.Z[k];p.k++;G.rv=null;afterFight()}
+function rl(){const p=cur();rollN(1,'attack',([v])=>{G.lr={v:[v],t:'attack'};if(v>=4){log(p.name+' rolls '+v+': zombie dropped.');fk()}else{G.rv=v;log(p.name+' rolls '+v+'… not enough.')}sync()})}
+function attack(){if(G.ph==='fight'&&G.rv===null)rl()}
+function reroll(free){const p=cur();if(G.rv===null)return;if(!free){p.hp--;if(p.hp<=0){p.ok=0;log(p.name+' is overwhelmed.');return endTurn()}}rl()}
+function spend(n){const p=cur();if(G.rv===null)return;n=Math.min(n,4-G.rv);if(n<1||p.ammo<n)return;p.ammo-=n;G.rv+=n;log(p.name+' fires '+n+' bullet(s).');if(G.rv>=4)fk();sync()}
+function evac(){const p=cur();G.win={id:p.id,t:'win'};log(p.name+' escapes!');sync()}
+function useCard(i){const p=cur();if(p.id!==uid||G.win||rolling)return;const c=p.cd[i],k=K(p.x,p.y),z=G.Z[k]||0;
+ if(c==='sprint'){if(G.ph!=='move')return;G.mv+=2}else if(c==='med')p.hp=Math.min(G.cfg.hp+3,p.hp+1+rnd(2));else if(c==='ammo')p.ammo+=2;
+ else if(c==='molo'){if(!z)return;p.k+=z;delete G.Z[k];afterFight()}
+ else if(c==='luck'){if(G.ph!=='fight'||G.rv===null)return;p.cd.splice(i,1);log(p.name+' uses Lucky Charm.');return reroll(true)}
+ else if(c==='flare')G.nz=1;p.cd.splice(i,1);log(p.name+' plays '+CARDS[c][0]+'.');sync()}
+/* zombies & turn order */
+function zphase(){if(!(G.zs>0)||dv.freeze)return;if(G.nz){G.nz=0;log('The flare holds the horde back.');return}
+ const al=G.P.filter(p=>p.ok),mv=[];G.zt--;
+ for(const k in G.Z){const[x,y]=k.split(',').map(Number),{D,P}=bfs(x,y,12);let b=null;
+  al.forEach(p=>{const pk=K(p.x,p.y);if(D[pk]!==undefined&&(b===null||D[pk]<D[b]))b=pk});if(!b||!D[b])continue;
+  const path=[b];while(P[path[0]]!==k)path.unshift(P[path[0]]);mv.push([k,path[Math.min(G.zs,path.length)-1],G.Z[k]])}
+ mv.forEach(([a,b,n])=>{delete G.Z[a];G.Z[b]=(G.Z[b]||0)+n});if(mv.length)log('The horde shuffles closer…')}
+function beginTurn(){const p=cur();G.ex=0;G.mv=0;G.rv=null;G.drawn=null;p.tc=(p.tc||0)+1;chkZ();
+ if(G.cards&&p.tc>1&&p.tc%2===1){p.cd=[rc(),rc()];log(p.name+"'s ability cards are re-rolled.")}
+ if(needZ(p)){G.ph='zroll';log('The dead stir — roll for zombie speed.')}else startAfterZ();sync()}
+function endTurn(){if(G.win||G.ph==='place'||rolling)return;zphase();const al=G.P.filter(p=>p.ok);
+ if(!al.length){G.win={t:'lose'};return sync()}if(G.P.length>1&&al.length===1){G.win={id:al[0].id,t:'last'};return sync()}
+ let i=G.t,w=0;do{i=(i+1)%G.P.length;if(i===0)w=1}while(!G.P[i].ok);if(w)G.rd++;G.t=i;beginTurn()}
+
+/* ---------- networking ---------- */
+const code=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[rnd(24)]).join('');
+const needNet=()=>NET||(toast('Multiplayer needs Firebase config (see top of file)'),false);
+async function host(pub){if(!needNet())return;const c=code();await db.ref('rooms/'+c).set({pub:pub?1:0,host:uid,hn:nm(),st:0,ts:Date.now(),cards:opt.cards?1:0,goal:opt.goal,hp:opt.hp,am:opt.ammo,zd:opt.zd,sur:opt.sur,pl:{[uid]:nm()}});enter(c)}
+async function join(c){if(!needNet())return;c=(c||'').toUpperCase().trim();const r=(await db.ref('rooms/'+c).once('value')).val();if(!r)return toast('Room not found');
+ const n=Object.keys(r.pl||{});if(r.st&&!n.includes(uid))return toast('Game already started');if(n.length>=6&&!n.includes(uid))return toast('Room full');
+ await db.ref('rooms/'+c+'/pl/'+uid).set(nm());enter(c)}
+function enter(c){room=c;view='room';stopLobbies();
+ db.ref('rooms/'+c).on('value',s=>{R=s.val();if(!R&&view!=='menu'){leave(true);toast('Room closed')}else render()});
+ db.ref('states/'+c).on('value',s=>{if(s.val()){G=JSON.parse(s.val());view='game'}render()});render()}
+async function startMP(){const ids=Object.entries(R.pl).map(([id,n])=>({id,name:n}));
+ G=newGame(shuf(ids),{cards:!!R.cards,goal:R.goal,hp:R.hp,ammo:R.am,zd:R.zd||3,sur:R.sur||30});await db.ref('states/'+room).set(JSON.stringify(G));db.ref('rooms/'+room+'/st').set(1)}
+function leave(quiet){if(room&&NET){db.ref('rooms/'+room).off();db.ref('states/'+room).off();
+  if(!quiet&&R&&!R.st){if(R.host===uid)db.ref('rooms/'+room).remove();else db.ref('rooms/'+room+'/pl/'+uid).remove()}}room=null;R=null;G=null;view='menu';render()}
+function openLobbies(){if(!needNet())return;view='lobbies';
+ db.ref('rooms').orderByChild('pub').equalTo(1).limitToLast(30).on('value',s=>{const o=s.val()||{};
+  L=Object.entries(o).filter(([c,r])=>!r.st&&Date.now()-r.ts<72e5).map(([c,r])=>({c,hn:r.hn,n:Object.keys(r.pl||{}).length,g:r.goal,cd:r.cards}));render()});render()}
+const stopLobbies=()=>{if(NET)db.ref('rooms').off()};
+const solo=()=>{G=newGame([{id:uid,name:nm()}],{...opt});room=null;view='game';render()};
+
+/* ---------- rendering ---------- */
+const btn=(t,f,c='',dis)=>`<button class="${c}" ${dis?'disabled':''} onclick='${f}'>${t}</button>`;
+const num=(k,lo,hi)=>`<input type=number min=${lo} max=${hi} value=${opt[k]} onchange="opt.${k}=Math.max(${lo},Math.min(${hi},+this.value||${lo}))">`;
+function menuH(){return`<div class=wrap><h1>Last Chopper <span>Out</span></h1><div class=hz></div>
+<p class=mut>Cross the dead city, put the horde down, reach the helipad. 1–6 survivors.</p>
+<div class=card><h3>Callsign</h3><input type=text value="${nm()}" maxlength=14 oninput="localStorage.nm=this.value">
+<h3>Rules</h3><div class=row><span>Life</span>${num('hp',1,9)}<span>Bullets</span>${num('ammo',0,20)}<span>Kills to evacuate</span>${num('goal',1,40)}<span>Zombies wake on round</span>${num('zd',1,30)}<span>Surplus truck: 1 in</span>${num('sur',2,200)}</div>
+<label><input type=checkbox ${opt.cards?'checked':''} onchange="opt.cards=this.checked"> Ability cards mode</label><br><small>Off = card-free variant. Map tiles are always drawn.</small><br><label><input type=checkbox ${localStorage.noanim==='1'?'checked':''} onchange="localStorage.noanim=this.checked?1:0"> Disable roll animation (this device)</label></div>
+<div class=card>${btn('▶ Solo','solo()','go')}<hr style="border-color:#0d0d0c">${btn('Host private room','host(0)','g')}${btn('Host public lobby','host(1)','g')}${btn('Active lobbies','openLobbies()','g')}
+<div class=row><input type=text id=jc placeholder="ROOM CODE" maxlength=4 style="width:150px;text-transform:uppercase">${btn('Join','join($("#jc").value)')}</div>${NET?'':'<small class=w>Multiplayer offline: add Firebase config.</small>'}</div>
+<details class=card><summary>How to play</summary><small>Each map tile is a 3×3 block and every square is a location you can walk to. Roll for movement and click a highlighted square. Zombies don't block you, but ending a move on their square forces a fight, and you keep any movement you have left afterwards. <b>Combat:</b> roll — 4–6 kills one zombie. On 1–3 spend bullets to add to the roll until it reaches 4, or re-roll for 1 life (as often as you dare). <b>Bonus move:</b> spend 1 bullet to roll more movement. <b>Explore:</b> once per turn draw a tile, then choose its slot and rotation next to your tile (roads must match). Dead-end buildings (Hospital, Armory, Mansion) hold 2–6 zombies and pickups: ♥ health (+1 life) and ▲ bullet (+1), one item per square, collected automatically when you step on a zombie-free square. Streets are empty, except the rare Military Surplus truck. Zombies sleep until the set round, then a speed roll decides how fast they hunt. Reach the Helipad with enough kills and evacuate.</small></details></div>`}
+function lobbiesH(){return`<div class=wrap><h1>Active <span>Lobbies</span></h1><div class=hz></div>${L.length?L.map(r=>`<div class="card row"><b>${r.c}</b> ${r.hn} · ${r.n}/6 · ${r.g} kills · ${r.cd?'cards':'no cards'}<span style="flex:1"></span>${btn('Join',`join("${r.c}")`)}</div>`).join(''):'<p class=mut>No open public games. Host one!</p>'}${btn('← Back',"stopLobbies();view='menu';render()",'g')}</div>`}
+function roomH(){if(!R)return'<div class=wrap>Connecting…</div>';const ps=Object.values(R.pl||{});
+ return`<div class=wrap><h1>Staging <span>Area</span></h1><div class=hz></div><div class=card><small>${R.pub?'Public lobby':'Private room'} — share this code</small><div class=code>${room}</div></div>
+<div class=card><h3>Survivors (${ps.length}/6)</h3>${ps.map(n=>'<div>■ '+n+'</div>').join('')}<small>${R.cards?'Ability cards':'No cards'} · ${R.hp} life · ${R.am} bullets · ${R.goal} kills</small></div>
+${R.host===uid?btn('Start game','startMP()','go'):'<p class=mut>Waiting for host…</p>'}${btn('Leave','leave()','g')}</div>`}
+function mapH(){const p=cur(),me=p.id===uid&&!G.win;let D={},sl=[];
+ if(me&&G.ph==='move'&&G.mv>0)D=bfs(p.x,p.y,G.mv).D;if(me&&G.ph==='place')sl=slots(G.drawn,p);if(dvOn()&&dv.tile)sl=devSlots();
+ const ks=Object.keys(G.T).map(k=>k.split(',').map(Number)),X=ks.map(a=>a[0]),Y=ks.map(a=>a[1]),x0=Math.min(...X)-1,x1=Math.max(...X)+1,y0=Math.min(...Y)-1,y1=Math.max(...Y)+1;
+ let h=`<div id=grid style="--z:${Z}px;grid-template-columns:repeat(${x1-x0+1},calc(var(--z)*3))">`;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=G.T[K(x,y)];
+  if(t){h+=`<div class=tl style="background-image:url(${img(t,t.o)})">`;
+   for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++){const gx=x*3+cx,gy=y*3+cy,ck=K(gx,gy),z=G.Z[ck],rc=D[ck]>0,pp=G.P.filter(q=>q.ok&&q.x===gx&&q.y===gy);
+    const oc=dvT()?`devCell(${gx},${gy})`:rc?`go(${gx},${gy})`:'';h+=`<div class="c ${rc?'rc':''} ${dvT()?'dt':''}" ${oc?`onclick="${oc}"`:''}>${lt(G.L[ck])}${z?`<i class=zb>${z}</i>`:''}${pp.map((q,i)=>`<b class=pp ${q.id===p.id?'id=me':''} style="background:${q.c};left:${i*30}%">${q.name[0].toUpperCase()}</b>`).join('')}</div>`}h+='</div>'}
+  else{const s=sl.find(a=>a.tx===x&&a.ty===y);
+   if(s){const on=sel&&sel.tx===x&&sel.ty===y;h+=`<div class="tl gh ${on?'on':''}" onclick="${dvOn()&&dv.tile?`devPlace(${x},${y})`:`pick(${x},${y})`}" style="${on?`background-image:url(${img({id:G.drawn.id,p:G.drawn.p},rot(G.drawn.b,s.rs[sel.i%s.rs.length]))})`:''}">${on?'':'+'}</div>`}else h+='<div class=tl></div>'}}
+ return h+'</div>'}
+const SPR={h:'<svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" fill="#e6e1d3" stroke="#000" stroke-width="2"/><rect x="8" y="4" width="4" height="12" fill="#b3261e"/><rect x="4" y="8" width="12" height="4" fill="#b3261e"/></svg>',
+ a:'<svg viewBox="0 0 20 20"><polygon points="7,2 13,2 14,8 6,8" fill="#c8642a" stroke="#000" stroke-width="1.5"/><rect x="6" y="8" width="8" height="10" fill="#d9a42b" stroke="#000" stroke-width="1.5"/><rect x="6" y="15" width="8" height="2" fill="#8a6a14"/></svg>'};
+const lt=l=>l?`<u class=it>${SPR[l]}</u>`:'';
+const dieH=()=>rolling?`<div>${Array.from({length:rolling},()=>'<span class="die rl">?</span>').join('')}<small>rolling…</small></div>`:G.lr?`<div>${G.lr.v.map(n=>`<span class=die>${n}</span>`).join('')}<small>${G.lr.t}</small></div>`:'';
+function actsH(){const p=cur(),[k,t]=tileAt(p);if(G.win||rolling)return'';if(p.id!==uid)return`<p class=w>Waiting for ${p.name}…</p>`;
+ const z=G.Z[K(p.x,p.y)]||0;let h='<h3>Your turn</h3>';
+ if(G.ph==='zroll')h+=`<p class=w>The dead are stirring. Roll for zombie speed${G.P.length===1?' (3 dice, highest counts)':''}.</p>`+btn('🎲 Roll zombie speed','zroll()','go');
+ if(G.ph==='roll')h+=btn('🎲 Roll movement','roll()','go');
+ if(G.ph==='move')h+=`<p>Moves left: <b>${G.mv}</b>${G.mv?' — click a glowing square.':''}</p>`+btn('+ Bonus move (1 bullet)','more()','',p.ammo<1)+btn('Explore (draw tile)','explore()','',G.ex)+btn('End turn','endTurn()','g');
+ if(G.ph==='place')h+=`<p class=w>Pick a + slot, rotate, then place.</p>`+btn('⟳ Rotate','spin()','g',!sel)+btn('Place tile','place()','go',!sel);
+ if(G.ph==='fight'){h+=`<p class=w>${z} zombie(s) here. You must roll!</p>`;
+  if(G.rv===null)h+=btn('🎲 Attack roll','attack()','go');
+  else{const n=4-G.rv;h+=`<p>Rolled <b>${G.rv}</b> — need 4.</p>`+btn('+1 bullet','spend(1)','',p.ammo<1)+(n>1?btn('Spend '+n+' bullets','spend('+n+')','',p.ammo<n):'')+btn('Re-roll (−1 life)','reroll(0)','g')}}
+ if(t&&t.p==='X'&&G.ph!=='fight'&&G.ph!=='zroll')h+=p.k>=G.goal?btn('🚁 EVACUATE','evac()','go'):`<p class=mut>Helipad: need ${G.goal-p.k} more kills.</p>`;
+ if((G.cards||dvOn())&&p.cd.length)h+='<h3>Ability cards</h3>'+p.cd.map((c,i)=>btn(CARDS[c][0]+'<br><small>'+CARDS[c][1]+'</small>',`useCard(${i})`,'g')).join('');return h}
+function gameH(){const w=G.win,wn=w&&w.id?G.P.find(p=>p.id===w.id).name:'',solo=G.P.length===1,
+ zs=G.zs>0?G.zs+' sq/turn'+(solo?' ('+Math.max(0,G.zt)+' turns left)':''):G.rd>=G.cfg.zd?'awaiting speed roll':'dormant until round '+G.cfg.zd;
+ return`<div id=game><div class=zm>${btn('+','zoom(1.2)')}${btn('−','zoom(.83)')}</div><div id=map>${mapH()}</div><div class=side><h1 style="font-size:24px">Last Chopper <span>Out</span></h1><small>Round ${G.rd} · deck ${G.deck.length}${room?' · room '+room:''}<br>Zombies: ${zs}</small>
+${G.P.map((p,i)=>`<div class="pc ${i===G.t?'on':''} ${p.ok?'':'dead'}"><b style="color:${p.c}">■ ${p.name}</b> · ♥ ${p.hp} · ▲ ${p.ammo} · ☠ ${p.k}/${G.goal}</div>`).join('')}
+${dieH()}${actsH()}<div id=log>${G.log.slice(-12).reverse().map(l=>'<div>'+l+'</div>').join('')}</div><br>${btn('Quit',"leave()",'g')}${G.P.length===1&&!room?btn('Dev','devToggle()','g'):''}</div></div>
+${w?`<div class=ov><div><h1>${w.t==='lose'?'Overrun':w.t==='last'?wn+' <span>survives</span>':wn+' <span>escapes!</span>'}</h1><p>${w.t==='lose'?'Everyone is dead.':'The chopper lifts off.'}</p>${btn('Main menu','leave(true)')}</div></div>`:''}`}
+function zoom(f){const m=$('#map'),a=m.scrollLeft+m.clientWidth/2,b=m.scrollTop+m.clientHeight/2,o=Z;Z=Math.max(18,Math.min(110,Z*f));const r=Z/o;render();const n=$('#map');n.scrollLeft=a*r-n.clientWidth/2;n.scrollTop=b*r-n.clientHeight/2}
+function render(){const m=$('#map'),sv=m&&view==='game'?[m.scrollLeft,m.scrollTop]:null;
+ $('#app').innerHTML=({menu:menuH,lobbies:lobbiesH,room:roomH,game:()=>G?gameH():''})[view]()+(msg?`<div id=msg>${msg}</div>`:'');
+ const n=$('#map');if(!n)return;const f=G.rd+':'+G.t;if(f!==lastF||!sv){lastF=f;const e=$('#me');if(e)e.scrollIntoView({block:'center',inline:'center'})}else n.scrollTo(sv[0],sv[1])}
+let dr=null;
+document.addEventListener('pointerdown',e=>{const m=e.target.closest&&e.target.closest('#map');if(m&&!e.target.closest('button'))dr={x:e.clientX,y:e.clientY,l:m.scrollLeft,t:m.scrollTop,m,mv:0}});
+document.addEventListener('pointermove',e=>{if(!dr)return;const a=e.clientX-dr.x,b=e.clientY-dr.y;if(Math.abs(a)+Math.abs(b)>5)dr.mv=1;if(dr.mv){dr.m.scrollLeft=dr.l-a;dr.m.scrollTop=dr.t-b}});
+document.addEventListener('pointerup',()=>{if(dr&&dr.mv){moved=true;setTimeout(()=>moved=false,50)}dr=null});
+document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#map')){e.preventDefault();zoom(e.deltaY<0?1.1:.9)}},{passive:false});
+window.addEventListener('beforeunload',()=>{if(NET&&room&&R&&!R.st){if(R.host===uid)db.ref('rooms/'+room).remove();else db.ref('rooms/'+room+'/pl/'+uid).remove()}});
+/* ---------- developer panel (solo only; toggle with ` or the Dev button) ---------- */
+const DT={'4':['4-way','1111',''],'3':['3-way','1110',''],s:['Straight','1010',''],c:['Curve','1100',''],d:['Dead end (blank)','0010',''],H:['Hospital','0010','H'],A:['Armory','0010','A'],M:['Mansion','0010','M'],X:['Helipad','0010','X'],S:['Military Surplus','1010','S']};
+const dvOn=()=>!!(dv.open&&G&&G.P.length===1&&!room),dvT=()=>dvOn()&&dv.tool,devP=()=>G.P[0];
+let dvLines=[];
+function dvo(t){dvLines.push(String(t));if(dvLines.length>200)dvLines.shift();const c=$('#dvc');if(c){c.textContent=dvLines.join('\n');c.scrollTop=1e9}}
+const devToggle=()=>{dv.open=!dv.open;render()};
+const devSlots=()=>{const o={};for(const k in G.T){const[x,y]=k.split(',').map(Number);for(let i=0;i<4;i++){const a=x+DX[i],b=y+DY[i];if(!G.T[K(a,b)])o[K(a,b)]={tx:a,ty:b,rs:[0]}}}return Object.values(o)};
+function devPlaceAt(tx,ty,type,r,sp){const d=DT[type];if(!d)return dvo('unknown tile type '+type);const t={id:'d'+(dv.n++),o:rot(d[1],((r%4)+4)%4),p:d[2]},k=K(tx,ty);G.T[k]=t;if(sp)spawnTile(tx,ty,t);log('[dev] '+d[0]+' at '+k);sync()}
+const devPlace=(x,y)=>{if(!moved&&dv.tile)devPlaceAt(x,y,dv.tile,dv.rot,dv.spawn)};
+function devSel(){const e=$('#dvt');if(!e)return;const k=e.value,d=DT[k];$('#dvp').src=img({id:'pv'+k,p:d[2]},rot(d[1],dv.rot));if(dv.tile){dv.tile=k;render()}}
+const devArm=on=>{dv.tile=on?$('#dvt').value:null;render()};
+const devTop=()=>{const d=DT[$('#dvt').value];G.deck.unshift({id:'d'+(dv.n++),b:d[1],p:d[2]});log('[dev] next draw: '+d[0]);sync()};
+function devFight(){const p=devP();if(G.Z[K(p.x,p.y)]&&(G.ph==='move'||G.ph==='roll')){if(G.ph==='roll')G.mv=-1;G.ph='fight';G.rv=null;log('[dev] swarmed!')}}
+function devRes(k,n){n=n===undefined?(+$('#dvn').value||1):n;const p=devP();
+ if(k==='hp')p.hp+=n;if(k==='ammo')p.ammo+=n;if(k==='kills')p.k+=n;if(k==='move'){if(G.mv<0)G.mv=0;G.mv+=n;if(G.ph==='roll')G.ph='move'}log('[dev] '+k+' '+(n>0?'+':'')+n);sync()}
+function devZ(m){const n=+$('#dvn').value||1,p=devP();
+ if(m==='clear'){G.Z={};afterFight()}
+ else if(m==='me'){const k=K(p.x,p.y);G.Z[k]=(G.Z[k]||0)+n;devFight()}
+ else{const cs=[];for(const k in G.T){const[tx,ty]=k.split(',').map(Number);for(let i=0;i<9;i++)cs.push(K(tx*3+i%3,ty*3+((i/3)|0)))}for(let i=0;i<n;i++){const c=cs[rnd(cs.length)];G.Z[c]=(G.Z[c]||0)+1}devFight()}
+ sync()}
+function devCell(x,y){if(moved)return;const k=K(x,y),p=devP(),t=dv.tool;
+ if(t==='z+'){G.Z[k]=(G.Z[k]||0)+1;devFight()}else if(t==='z-'){if(G.Z[k]&&--G.Z[k]<=0)delete G.Z[k];afterFight();collect(p)}
+ else if(t==='h'||t==='a')G.L[k]=t;else if(t==='x')delete G.L[k];
+ else if(t==='tp'){p.x=x;p.y=y;devFight();collect(p)}sync()}
+function devCard(c,use){if(!CARDS[c])return dvo('unknown card '+c);const p=devP();p.cd.push(c);if(use)useCard(p.cd.length-1);sync()}
+function devTog(){['god','inf','freeze'].forEach(k=>{const e=$('#dv_'+k);if(e)e.checked=!!dv[k]});const f=$('#dvf');if(f)f.value=dv.force||0}
+function devInfo(){const e=$('#dvi');if(!e||!dvOn())return;const p=devP(),zs=Object.values(G.Z),L=Object.values(G.L),dk={},m=performance.memory;
+ G.deck.forEach(d=>{const q=d.p||'road';dk[q]=(dk[q]||0)+1});
+ e.textContent=[`FPS ${dv.fps}  render ${dv.rt.toFixed(1)}ms  (#${dv.rc})`,
+ `Zombies ${zs.reduce((a,b)=>a+b,0)} on ${zs.length} squares`,`Items ♥${L.filter(x=>x==='h').length} ▲${L.filter(x=>x==='a').length}`,
+ `Tiles ${Object.keys(G.T).length}  deck ${G.deck.length}  img cache ${Object.keys(IC).length}`,`Deck ${JSON.stringify(dk)}`,
+ `Round ${G.rd}  turn ${p.tc}  phase ${G.ph}  moves ${G.mv}  combat roll ${G.rv}`,`Zombie speed ${G.zs} (turns left ${G.zt>1e6?'∞':G.zt}) wake rd ${G.cfg.zd}`,
+ `Pos ${p.x},${p.y}  tile ${tkey(p.x,p.y)}`,`HP ${p.hp}  Ammo ${p.ammo}  Kills ${p.k}/${G.goal}`,`Cards ${p.cd.join(', ')||'-'}`,
+ `State ${(JSON.stringify(G).length/1024).toFixed(1)} KB  heap ${m?(m.usedJSHeapSize/1048576).toFixed(1)+' MB':'n/a'}`,
+ `Flags god:${+!!dv.god} inf:${+!!dv.inf} freeze:${+!!dv.freeze} force:${dv.force||'-'}`].join('\n')}
+function dvCmd(line){line=line.trim();if(!line)return;dvo('> '+line);const[a,...r]=line.split(/\s+/),n=+r[0],p=devP();
+ try{switch(a){
+ case'help':dvo('hp|ammo|move|kills <n> · tile <type> <tx> <ty> [rot] (types: '+Object.keys(DT)+') · zombie <n> [gx gy] · item h|a [gx gy] · card|use <'+Object.keys(CARDS)+'> · tp gx gy · speed n · round n · god · inf · freeze · force n · top <type> · deck · clearz · cleari · win · lose · state · js <code> · cls');break;
+ case'hp':case'ammo':case'move':case'kills':devRes(a,n);break;
+ case'tile':devPlaceAt(+r[1],+r[2],r[0],+r[3]||0,dv.spawn);break;
+ case'zombie':{const k=r[1]!==undefined?K(+r[1],+r[2]):K(p.x,p.y);G.Z[k]=(G.Z[k]||0)+(n||1);devFight();sync();break}
+ case'item':{const k=r[1]!==undefined?K(+r[1],+r[2]):K(p.x,p.y);G.L[k]=r[0]==='a'?'a':'h';sync();break}
+ case'card':devCard(r[0]);break;case'use':devCard(r[0],1);break;
+ case'tp':p.x=+r[0];p.y=+r[1];devFight();collect(p);sync();break;
+ case'speed':G.zs=n;G.zt=10;sync();break;case'round':G.rd=n;sync();break;
+ case'god':case'inf':case'freeze':dv[a]=!dv[a];dvo(a+' '+(dv[a]?'ON':'OFF'));devTog();break;
+ case'force':dv.force=n||0;devTog();break;
+ case'top':{const d=DT[r[0]];if(!d)return dvo('unknown type');G.deck.unshift({id:'d'+(dv.n++),b:d[1],p:d[2]});dvo('next draw: '+d[0]);sync();break}
+ case'deck':dvo(G.deck.map(d=>d.p||'road').join(' '));break;
+ case'clearz':G.Z={};afterFight();sync();break;case'cleari':G.L={};sync();break;
+ case'win':evac();break;case'lose':G.win={t:'lose'};sync();break;
+ case'state':dvo(JSON.stringify(G).slice(0,1500)+'…');console.log(G);break;
+ case'js':dvo(String((0,eval)(line.slice(3))));break;
+ case'cls':dvLines=[];dvo('');break;
+ default:dvo('unknown command — try help')}}catch(e){dvo('ERR '+e.message)}}
+(function devBuild(){const d=document.createElement('div');d.id='dev';
+ d.innerHTML=`<div class=dh><b>DEV PANEL</b><span><button onclick="$('#dev').classList.toggle('min')">—</button><button onclick="devToggle()">✕</button></span></div><div class=db>
+<pre id=dvi></pre>
+<details open><summary>Tiles</summary><img id=dvp width=64 height=64 style="float:right;border:2px solid #000">
+<select id=dvt onchange=devSel()>${Object.entries(DT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><button onclick="dv.rot=(dv.rot+1)%4;devSel()">⟳ Rotate</button><br>
+<label><input type=checkbox checked onchange="dv.spawn=this.checked"> spawn zombies/items</label><br>
+<button onclick="devArm(1)">Arm: click a + slot</button><button onclick="devArm(0)">Disarm</button><br>
+<button onclick="devTop()">Next draw = this</button><button onclick="G.deck=shuf(G.deck);sync()">Shuffle deck</button></details>
+<details open><summary>Resources</summary>Amount <input type=number id=dvn value=1 style="width:64px"><br>
+<button onclick="devRes('hp')">+Health</button><button onclick="devRes('ammo')">+Ammo</button><button onclick="devRes('move')">+Movement</button><button onclick="devRes('kills')">+Kills</button></details>
+<details><summary>Zombies &amp; map tools</summary><button onclick="devZ('me')">Spawn N on me</button><button onclick="devZ('rand')">Spawn N random</button><button onclick="devZ('clear')">Clear all</button><br>
+Click tool: <select onchange="dv.tool=this.value;render()"><option value="">none</option><option value="z+">+ zombie</option><option value="z-">− zombie</option><option value="h">place ♥</option><option value="a">place ▲</option><option value="x">remove item</option><option value="tp">teleport me</option></select></details>
+<details><summary>Cards</summary>${Object.entries(CARDS).map(([k,v])=>`<div><b>${v[0]}</b> <small>${v[1]}</small><br><button onclick="devCard('${k}')">Add</button><button onclick="devCard('${k}',1)">Spawn &amp; use</button></div>`).join('')}</details>
+<details><summary>Cheats</summary><label><input type=checkbox id=dv_god onchange="dv.god=this.checked"> god mode</label> <label><input type=checkbox id=dv_inf onchange="dv.inf=this.checked"> infinite ammo</label> <label><input type=checkbox id=dv_freeze onchange="dv.freeze=this.checked"> freeze zombies</label><br>
+Force dice <select id=dvf onchange="dv.force=+this.value">${[0,1,2,3,4,5,6].map(n=>`<option value=${n}>${n||'off'}</option>`).join('')}</select><br>
+<button onclick="zphase();sync()">Run zombie phase</button><button onclick="G.deck=[];sync()">Empty deck</button><button onclick="evac()">Win</button></details>
+<details open><summary>Console</summary><div id=dvc></div><input id=dvin placeholder="type help"></details></div>`;
+ document.body.appendChild(d);d.querySelector('#dvin').addEventListener('keydown',e=>{if(e.key==='Enter'){dvCmd(e.target.value);e.target.value=''}});devSel();dvo('Dev console ready. Type help.')})();
+const _render=render;render=function(){const t=performance.now();_render();dv.rt=performance.now()-t;dv.rc++;const e=$('#dev');if(e){e.style.display=dvOn()?'block':'none';if(dvOn())devInfo()}};
+setInterval(devInfo,400);
+let fr=0,ft=performance.now();(function f(){fr++;const n=performance.now();if(n-ft>=1000){dv.fps=Math.round(fr*1000/(n-ft));fr=0;ft=n}requestAnimationFrame(f)})();
+const _cl=console.log;console.log=(...a)=>{_cl(...a);dvo(a.map(x=>typeof x==='object'?JSON.stringify(x).slice(0,300):x).join(' '))};
+addEventListener('error',e=>dvo('ERR '+e.message+' @line '+e.lineno));addEventListener('unhandledrejection',e=>dvo('REJECTED '+e.reason));
+document.addEventListener('keydown',e=>{if(e.key==='`'&&e.target.tagName!=='INPUT'&&G&&view==='game'&&G.P.length===1&&!room)devToggle()});
+render();
+</script></body></html>
