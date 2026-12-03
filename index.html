@@ -57,6 +57,7 @@ input[type=text]{width:100%}.row{display:flex;gap:8px;align-items:center;flex-wr
 button.rd{background:#8c1d18 var(--rd);color:#fff}
 .stamp{position:fixed;left:8px;bottom:6px;font-size:11px;color:#7d7766;pointer-events:none;letter-spacing:.5px}
 .how{font-size:14px;line-height:1.45}.how h4{color:var(--amb);margin:12px 0 3px;text-transform:uppercase;letter-spacing:1px;font-size:12px}.how p{margin:3px 0}.how ol,.how ul{margin:3px 0;padding-left:20px}.how li{margin:3px 0}
+.c.tg{outline:3px solid #ff5a4a;outline-offset:-3px;background:#ff5a4a44;cursor:crosshair}
 @media(max-width:760px){#game{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -89,9 +90,33 @@ const tex=(w,h,base,cols,n,seed)=>{const r=rng(seed);return'url('+mk(w,h,x=>{x.f
 
 /* ---------- tile model & art ---------- */
 function cells(o,p){const g=[[0,0,0],[0,0,0],[0,0,0]];if(o.includes('1'))g[1][1]=1;
- SQ.forEach(([cx,cy],i)=>{if(o[i]==='1')g[cy][cx]=1});if(p&&p!=='S'){const[cx,cy]=SQ[(o.indexOf('1')+2)%4];g[cy][cx]=2}return g}
+ SQ.forEach(([cx,cy],i)=>{if(o[i]==='1')g[cy][cx]=1});if(p&&p!=='S'&&p!=='X'){const[cx,cy]=SQ[(o.indexOf('1')+2)%4];g[cy][cx]=2}return g}
 const GC={},cellsT=t=>GC[t.id+t.o]||(GC[t.id+t.o]=cells(t.o,t.p)),IC={};
-function img(t,o){const key=t.id+o;if(IC[key])return IC[key];const p=t.p,g=cells(o,p),r=rng(hs(t.id)),S=240,C=80,pd=p&&p!=='S'?(o.indexOf('1')+2)%4:-1;
+function helipadImg(r){return mk(240,240,x=>{
+ x.fillStyle='#4d504e';x.fillRect(0,0,240,240);spk(x,0,0,240,240,3500,['#5a5e5b','#3d403e','#666a66'],r);crk(x,240,240,5,r,'#0008');
+ x.fillStyle='#28282a';x.fillRect(80,0,80,240);x.fillRect(0,80,240,80);spk(x,80,0,80,240,500,['#353537','#1b1b1d','#404042'],r);spk(x,0,80,240,80,500,['#353537','#1b1b1d','#404042'],r);
+ x.strokeStyle='#b89a2ecc';x.lineWidth=3;x.setLineDash([10,9]);x.beginPath();x.moveTo(120,0);x.lineTo(120,240);x.moveTo(0,120);x.lineTo(240,120);x.stroke();x.setLineDash([]);
+ x.fillStyle='#0009';x.beginPath();x.arc(124,125,94,0,7);x.fill();
+ x.fillStyle='#777c79';x.beginPath();x.arc(120,120,92,0,7);x.fill();
+ x.save();x.beginPath();x.arc(120,120,92,0,7);x.clip();spk(x,28,28,184,184,2200,['#868b87','#666b68','#8e938f','#5d625f'],r);crk(x,240,240,4,r,'#0006');x.restore();
+ x.strokeStyle='#d9a42b';x.lineWidth=8;x.beginPath();x.arc(120,120,86,0,7);x.stroke();
+ x.strokeStyle='#e8e2cf';x.lineWidth=3;x.setLineDash([8,8]);x.beginPath();x.arc(120,120,70,0,7);x.stroke();x.setLineDash([]);
+ x.fillStyle='#e8e2cf';x.fillRect(82,74,16,92);x.fillRect(142,74,16,92);x.fillRect(82,112,76,16);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;x.fillStyle=i%2?'#ffb020':'#ff4d3d';x.beginPath();x.arc(120+Math.cos(a)*102,120+Math.sin(a)*102,4,0,7);x.fill();x.fillStyle='#fff6';x.beginPath();x.arc(119+Math.cos(a)*102,119+Math.sin(a)*102,1.5,0,7);x.fill()}
+ x.lineWidth=6;x.strokeStyle='#111';x.strokeRect(3,3,234,234);x.strokeStyle='#d9a42b';x.setLineDash([14,14]);x.strokeRect(3,3,234,234);x.setLineDash([]);
+ /* helicopter, top-down */
+ x.save();x.translate(120,120);x.rotate(-.55);
+ x.fillStyle='#0007';x.beginPath();x.ellipse(11,13,36,17,0,0,7);x.fill();x.fillRect(-74,9,56,8);
+ x.strokeStyle='#1d1d1d';x.lineWidth=4;x.beginPath();x.moveTo(-30,-24);x.lineTo(34,-24);x.moveTo(-30,24);x.lineTo(34,24);x.moveTo(-14,-24);x.lineTo(-14,24);x.moveTo(16,-24);x.lineTo(16,24);x.stroke();
+ x.fillStyle='#3f4a33';x.fillRect(-78,-4,62,8);x.fillRect(-80,-15,12,30);x.fillStyle='#2c3524';x.fillRect(-80,-2,12,4);
+ x.fillStyle='#5a6842';x.beginPath();x.ellipse(0,0,36,18,0,0,7);x.fill();x.strokeStyle='#27301e';x.lineWidth=3;x.stroke();
+ x.fillStyle='#34402a';x.fillRect(-22,-10,28,20);
+ x.fillStyle='#86b4c9';x.beginPath();x.ellipse(20,0,15,12,0,0,7);x.fill();x.fillStyle='#d6eaf3aa';x.beginPath();x.ellipse(24,-4,7,3,.3,0,7);x.fill();
+ x.fillStyle='#ffffff10';x.beginPath();x.arc(-2,0,80,0,7);x.fill();
+ x.save();x.rotate(.95);x.fillStyle='#161616cc';x.fillRect(-80,-4.5,160,9);x.fillStyle='#d9a42b';x.fillRect(-80,-4.5,12,9);x.fillRect(68,-4.5,12,9);x.rotate(Math.PI/2);x.fillStyle='#161616cc';x.fillRect(-80,-4.5,160,9);x.fillStyle='#d9a42b';x.fillRect(-80,-4.5,12,9);x.fillRect(68,-4.5,12,9);x.restore();
+ x.fillStyle='#222';x.beginPath();x.arc(-2,0,6,0,7);x.fill();x.fillStyle='#777';x.beginPath();x.arc(-2,0,2.5,0,7);x.fill();
+ x.restore()}).toDataURL('image/jpeg',.9)}
+function img(t,o){const key=t.id+o;if(IC[key])return IC[key];const p=t.p,g=cells(o,p),r=rng(hs(t.id)),S=240,C=80,pd=p&&p!=='S'&&p!=='X'?(o.indexOf('1')+2)%4:-1;if(p==='X')return IC[key]=helipadImg(r);
  const inS=(cx,cy)=>pd===0?cy===0:pd===1?cx===2:pd===2?cy===2:pd===3?cx===0:false;
  return IC[key]=mk(S,S,x=>{
   x.fillStyle='#37342e';x.fillRect(0,0,S,S);spk(x,0,0,S,S,3000,['#47443c','#2b2924','#514d44'],r);
@@ -118,18 +143,18 @@ function img(t,o){const key=t.id+o;if(IC[key])return IC[key];const p=t.p,g=cells
   x.strokeStyle='#000a';x.lineWidth=3;x.strokeRect(0,0,S,S)}).toDataURL('image/jpeg',.85)}
 
 /* ---------- engine ---------- */
-const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus'},CARDS={sprint:['Sprint','+2 movement'],med:['Field Medic','Heal 1–2 life'],ammo:['Supply Drop','+2 bullets'],molo:['Molotov','Kill all zombies where you stand'],luck:['Lucky Charm','Free re-roll in combat'],flare:['Flare','Zombies skip their next move'],machete:['Machete','+1 to attack rolls for your next 2 fights']};
-const rc=()=>{const k=Object.keys(CARDS);return k[rnd(k.length)]},spd=h=>h>=6?3:h>=3?2:1;
+const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus'},CARDS={sprint:['Sprint','+2 movement'],med:['Field Medic','Heal 1–2 life'],ammo:['Supply Drop','+2 bullets'],molo:['Molotov','Kill all zombies where you stand'],luck:['Lucky Charm','Free re-roll in combat'],flare:['Flare','Zombies skip their next move'],machete:['Machete','+1 to attack rolls for your next 2 fights'],turbo:['Supercharge','RARE: all your rolls this move use a d12 (1–12)']};
+const rc=()=>{if(Math.random()<1/30)return'turbo';const k=Object.keys(CARDS).filter(c=>c!=='turbo');return k[rnd(k.length)]},spd=h=>h>=6?3:h>=3?2:1;
 let rolling=0,iv;
-function rollN(n,t,cb){if(rolling)return;const v=Array.from({length:n},d6);
+function rollN(n,t,cb){if(rolling)return;const mx=t!=='zombie speed'&&cur()&&cur().turbo?12:6,v=Array.from({length:n},()=>dv.force||1+rnd(mx));
  if(localStorage.noanim==='1')return cb(v);
- rolling=n;render();iv=setInterval(()=>document.querySelectorAll('.die.rl').forEach(e=>e.textContent=d6()),70);
+ rolling=n;render();iv=setInterval(()=>document.querySelectorAll('.die.rl').forEach(e=>e.textContent=1+rnd(mx)),70);
  setTimeout(()=>{clearInterval(iv);rolling=0;cb(v)},700)}
 function mkDeck(sur){const B={'4':'1111','3':'1110','s':'1010','c':'1100','d':'0010'},d=[];let n=0;
  [['4',7],['3',11],['s',10],['c',8]].forEach(([k,c])=>{for(let i=0;i<c;i++)d.push({id:'t'+n++,b:B[k],p:k==='s'&&Math.random()<1/sur?'S':''})});
- 'HHHHHHAAAAAMMMMM'.split('').forEach(p=>d.push({id:'t'+n++,b:B.d,p}));shuf(d);d.splice(10+rnd(14),0,{id:'t'+n++,b:B.d,p:'X'});return d}
+ 'HHHHHHAAAAAMMMMM'.split('').forEach(p=>d.push({id:'t'+n++,b:B.d,p}));shuf(d);d.splice(19+rnd(20),0,{id:'t'+n++,b:'1111',p:'X'});return d}
 function newGame(pl,c){return{T:{"0,0":{id:'s0',o:'1111',p:''}},Z:{},L:{},deck:mkDeck(c.sur),cfg:c,cards:c.cards,goal:c.goal,
- P:pl.map((p,i)=>({id:p.id,name:clean(p.name)||'Player',x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:COLS[i%6],tc:1,cd:c.cards?[rc(),rc()]:[]})),
+ P:pl.map((p,i)=>({id:p.id,name:clean(p.name)||'Player',x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:COLS[i%6],tc:1,cd:c.cards?[rc(),rc()]:[],gear:[]})),
  t:0,ph:'roll',mv:0,rv:null,lr:null,drawn:null,ex:0,dl:c.timer?now()+c.timer*1000:0,nz:0,rr:0,zs:0,zt:0,rd:1,win:null,log:['Town square. Find the helipad, reach '+c.goal+' kills, get out. The dead stir on turn '+c.zd+'.']}}
 function sync(){if(dvOn()){const p=G.P[0];if(dv.god)p.hp=Math.max(p.hp,9);if(dv.inf)p.ammo=Math.max(p.ammo,99)}if(room&&NET)db.ref('states/'+room).set(JSON.stringify(G));render()}
 const tkey=(x,y)=>K(Math.floor(x/3),Math.floor(y/3));
@@ -143,10 +168,10 @@ const tileAt=p=>{const k=tkey(p.x,p.y);return[k,G.T[k]]};
 function collect(p){const k=K(p.x,p.y),l=G.L[k];if(!l||G.Z[k])return;
  if(l==='h')p.hp=Math.min(G.cfg.hp+3,p.hp+1);else p.ammo++;
  log(p.name+' picks up '+(l==='h'?'a health pack (+1 life)':'a bullet (+1)')+'.');delete G.L[k]}
-function roll(){if(G.ph!=='roll')return;rollN(1,'movement',([v])=>{G.mv=v;G.lr={v:[v],t:'movement'};G.ph='move';log(cur().name+' rolls '+v+' for movement.');sync()})}
+function roll(){if(G.ph!=='roll')return;rollN(1,'movement',([v])=>{const p=cur(),nb=p.nxt&&(p.tc||0)>=p.nxtAt?p.nxt:0;if(nb)p.nxt=0;G.mv=v+nb;G.lr={v:[v],t:'movement'+(nb?' (+'+nb+' injection)':'')};G.ph='move';log(p.name+' rolls '+v+(nb?' +'+nb+' (injection)':'')+' for movement.');sync()})}
 const mvCost=()=>(G.rr||0)>=2?2:1;
 function more(){const p=cur(),c=mvCost();if(rolling||G.ph!=='move'||p.ammo<c)return;p.ammo-=c;G.rr=(G.rr||0)+1;rollN(1,'bonus',([v])=>{G.mv+=v;G.lr={v:[v],t:'bonus movement'};log(p.name+' burns '+c+' bullet'+(c>1?'s':'')+' for +'+v+' movement'+(c>1?' (re-roll cost doubled)':'')+'.');sync()})}
-function go(x,y){if(moved||rolling)return;const p=cur();if(p.id!==uid||G.ph!=='move')return;const d=bfs(p.x,p.y,G.mv).D[K(x,y)];if(!d)return;
+function go(x,y){if(moved||rolling||G.loot||aim)return;const p=cur();if(p.id!==uid||G.ph!=='move')return;const d=bfs(p.x,p.y,G.mv).D[K(x,y)];if(!d)return;
  G.mv-=d;p.x=x;p.y=y;if(G.Z[K(x,y)]){G.ph='fight';G.rv=null;log(p.name+' runs into '+G.Z[K(x,y)]+' zombie(s)!')}else collect(p);sync()}
 /* zombie speed roll */
 function needZ(p){return G.rd>=G.cfg.zd&&(G.P.length===1?(G.zs===0||G.zt<=0):(G.zs===0&&p.zr==null))}
@@ -163,25 +188,26 @@ function slots(d){const a=[],seen={};
  for(const k in G.T){const[x,y]=k.split(',').map(Number);
   for(let i=0;i<4;i++){const sx=x+DX[i],sy=y+DY[i],sk=K(sx,sy);if(G.T[sk]||seen[sk])continue;seen[sk]=1;
    const os={},rs=[];for(let r=0;r<4;r++){const o=rot(d.b,r);if(!os[o]&&okp(o,sx,sy)&&(d.p==='X'||openEnds({o},K(sx,sy))>0)){os[o]=1;rs.push(r)}}if(rs.length)a.push({tx:sx,ty:sy,rs})}}return a}
-function explore(){const p=cur();if(G.ph!=='move'||G.ex)return;
- for(let n=G.deck.length;n>0;n--){const d=G.deck.shift();
+function explore(){const p=cur();if(G.ph!=='move'||G.ex||G.loot)return;
+ for(let n=G.deck.length;n>0;n--){const d=drawTile();if(!d)break;
   if(slots(d).length){G.drawn=d;G.ph='place';G.ex=1;sel=null;log(p.name+' draws a map tile'+(d.p?' ('+NAMES[d.p]+')':'')+'.');return sync()}
   if(d.p==='X')G.deck.push(d);else log('A tile that fits nowhere is discarded.')}
- G.ex=1;log('No tile can be placed — the map cannot grow further.');sync()}
+ G.ex=1;log('No tile can be placed right now.');sync()}
 const pick=(x,y)=>{if(moved)return;sel={tx:x,ty:y,i:0};render()},spin=()=>{if(sel){sel.i++;render()}};
 function spawnTile(tx,ty,t){const ck=(cx,cy)=>K(tx*3+cx,ty*3+cy),all=[];for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++)all.push(ck(cx,cy));
  const drop=(h,a)=>{const cs=shuf(all.slice());[...Array(h).fill('h'),...Array(a).fill('a')].forEach((it,i)=>{G.L[cs[i]]=it})};
- if(t.p==='S'){shuf(all.filter((_,i)=>cellsT(t)[(i/3)|0][i%3]===1)).slice(0,2+rnd(2)).forEach(c=>G.Z[c]=1);drop(rnd(3),rnd(3))}
+ if(t.p==='X'){all.forEach(c=>G.Z[c]=1)}
+ else if(t.p==='S'){shuf(all.filter((_,i)=>cellsT(t)[(i/3)|0][i%3]===1)).slice(0,2+rnd(2)).forEach(c=>G.Z[c]=1);drop(rnd(3),rnd(3))}
  else if(t.p){shuf(all.slice()).slice(0,2+rnd(5)).forEach(c=>G.Z[c]=1);
   if(t.p!=='X'){const pr={H:.7,A:.3,M:.5}[t.p];let h=0,a=0;for(let i=rnd(7);i>0;i--)Math.random()<pr?h++:a++;drop(h,a)}}}
 function place(){if(!sel)return toast('Choose a slot first');const p=cur(),s=slots(G.drawn).find(a=>a.tx===sel.tx&&a.ty===sel.ty);if(!s)return;
  const r=s.rs[sel.i%s.rs.length],d=G.drawn,t={id:d.id,o:rot(d.b,r),p:d.p},k=K(sel.tx,sel.ty);G.T[k]=t;spawnTile(sel.tx,sel.ty,t);
  G.drawn=null;G.ph='move';sel=null;log(p.name+' lays down '+(t.p?'the '+NAMES[t.p]:'a street')+'.');sync()}
 /* combat */
-function afterFight(){const p=cur();if(G.ph==='fight'&&!G.Z[K(p.x,p.y)]){G.rv=null;G.ph=G.mv<0?'roll':'move';if(G.mv<0)G.mv=0;log('Location clear.');if(G.cu){G.cu=0;if(p.mach>0){p.mach--;log(p.mach?'Machete: 1 fight left.':'The machete is dull — it is spent.')}}collect(p)}}
+function afterFight(){const p=cur();if(G.ph==='fight'&&!G.Z[K(p.x,p.y)]){G.rv=null;G.ph=G.mv<0&&!p.nomv?'roll':'move';if(G.mv<0)G.mv=0;log('Location clear.');if(G.cu){G.cu=0;if(p.mach>0){p.mach--;log(p.mach?'Machete: 1 fight left.':'The machete is dull — it is spent.')}}collect(p)}}
 function fk(){const p=cur(),k=K(p.x,p.y);if(--G.Z[k]<=0)delete G.Z[k];p.k++;G.rv=null;afterFight()}
-const bonusList=p=>[...(p.mach>0?['Machete +1']:[]),...(p.adr?['Adrenaline boost +1']:[])];
-function rl(){const p=cur();rollN(1,'attack',([v])=>{const b=bonusList(p).length,t=v+b;if(p.mach>0)G.cu=1;G.lr={v:[v],t:'attack'+(b?' (+'+b+' bonus)':'')};const sh=v+(b?' +'+b+' bonus = '+t:'');
+const bonusList=p=>[...(p.mach>0?['Machete +1']:[]),...(p.knife>0?['Knife +1']:[]),...(p.adr?['Adrenaline boost +1']:[])];
+function rl(){const p=cur();rollN(1,'attack',([v])=>{const b=bonusList(p).length,t=v+b;if(p.mach>0)G.cu=1;if(p.knife>0)p.knife--;G.lr={v:[v],t:'attack'+(b?' (+'+b+' bonus)':'')};const sh=v+(b?' +'+b+' bonus = '+t:'');
   if(t>=4){log(p.name+' rolls '+sh+': zombie dropped.');fk()}else{G.rv=t;log(p.name+' rolls '+sh+'… not enough.')}sync()})}
 function attack(){if(G.ph==='fight'&&G.rv===null)rl()}
 function reroll(free){const p=cur();if(G.rv===null)return;if(!free){p.hp--;if(p.hp<=0){p.ok=0;log(p.name+' is overwhelmed.');return endTurn()}}rl()}
@@ -192,7 +218,43 @@ function useCard(i){const p=cur();if(p.id!==uid||G.win||rolling)return;const c=p
  else if(c==='molo'){if(!z)return;p.k+=z;delete G.Z[k];afterFight()}
  else if(c==='luck'){if(G.ph!=='fight'||G.rv===null)return;p.cd.splice(i,1);log(p.name+' uses Lucky Charm.');return reroll(true)}
  else if(c==='machete'){p.mach=2;p.cd.splice(i,1);log(p.name+' draws a machete: +1 to attack rolls for 2 fights.');return sync()}
+ else if(c==='turbo'){p.turbo=1;p.cd.splice(i,1);log(p.name+' is supercharged: all rolls this move use a d12!');return sync()}
  else if(c==='flare')G.nz=1;p.cd.splice(i,1);log(p.name+' plays '+CARDS[c][0]+'.');sync()}
+/* ---------- loot & gear ---------- */
+const GEAR={knife:['Knife','+1 to your next 2 combat rolls'],mg:['Machine gun','Kills up to 4 zombies on your square'],rifle:['Rifle','Kills up to 2 zombies on a square within 1 of you. You lose your movement'],grenade:['Grenade','Kills every zombie on one adjacent square'],
+ medkit:['Medkit','+3 life, but you lose your movement'],inject:['Adrenaline injection','+4–5 movement on your NEXT move'],bandage:['Bandages','+1 life'],pills:['Pain pills','+2 life, costs 1 movement'],ammo3:['Ammo crate','+3 bullets now'],rations:['Rations','+2 life now']};
+const LOOT={A:['knife','mg','rifle','grenade'],H:['medkit','inject','bandage','pills'],S:['ammo3','rations','knife','grenade']};
+let aim=null;
+const lootTile=t=>!!(t&&t.p&&'HAS'.includes(t.p));
+const tileZ=k=>{const[tx,ty]=k.split(',').map(Number);let n=0;for(let i=0;i<9;i++)n+=G.Z[K(tx*3+i%3,ty*3+((i/3)|0))]||0;return n};
+const heal=(p,n)=>{p.hp=Math.min(G.cfg.hp+3,p.hp+n)};
+function loseMove(p){if(G.ph==='roll'){G.ph='move';G.mv=0}else if(G.mv<0)p.nomv=1;else G.mv=0}
+function killAt(p,k,n){const z=G.Z[k]||0,c=Math.min(n,z);if(c<=0)return 0;if(z-c<=0)delete G.Z[k];else G.Z[k]=z-c;p.k+=c;return c}
+function aimT(p,g){const o=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(g==='grenade'&&!dx&&!dy)continue;const x=p.x+dx,y=p.y+dy;if(G.Z[K(x,y)]>0&&wk(x,y)>=0)o.push([x,y])}return o}
+function lootOpen(){const p=cur(),[k,t]=tileAt(p);if(p.id!==uid||G.ph!=='move'||G.mv<1||G.loot||!lootTile(t)||t.lt||tileZ(k))return;
+ G.loot={k,t:t.p,opts:shuf(LOOT[t.p].slice()).slice(0,3),max:t.p==='H'&&G.mv>=2?2:1,n:0};sync()}
+function lootPick(id){const p=cur(),L=G.loot;if(!L||p.id!==uid||G.mv<1||!L.opts.includes(id))return;const t=G.T[L.k];
+ G.mv--;t.lt=1;L.n++;L.opts=L.opts.filter(x=>x!==id);
+ if(id==='ammo3')p.ammo+=3;else if(id==='rations')heal(p,2);else(p.gear=p.gear||[]).push(id);
+ log(p.name+' loots the '+NAMES[t.p]+': '+GEAR[id][0]+'.');if(L.n>=L.max||G.mv<1||!L.opts.length)G.loot=null;sync()}
+function lootDone(){if(cur().id!==uid)return;G.loot=null;sync()}
+const cancelAim=()=>{aim=null;render()};
+function useGear(i){const p=cur();if(p.id!==uid||G.win||rolling||G.loot||!['roll','move','fight'].includes(G.ph))return;const g=(p.gear||[])[i];if(!g)return;const k=K(p.x,p.y);
+ if(g==='rifle'||g==='grenade'){if(!aimT(p,g).length)return toast('No zombies in range');aim={i,g};return render()}
+ if(g==='mg'){if(!G.Z[k])return toast('No zombies on your square');log(p.name+' opens up with the machine gun — '+killAt(p,k,4)+' down.')}
+ else if(g==='knife'){p.knife=(p.knife||0)+2;log(p.name+' readies a knife: +1 to the next 2 combat rolls.')}
+ else if(g==='medkit'){heal(p,3);loseMove(p);log(p.name+' uses a medkit: +3 life, movement lost.')}
+ else if(g==='inject'){p.nxt=4+rnd(2);p.nxtAt=(p.tc||0)+1;log(p.name+' injects adrenaline: +'+p.nxt+' movement on the next move.')}
+ else if(g==='bandage'){heal(p,1);log(p.name+' bandages up: +1 life.')}
+ else if(g==='pills'){heal(p,2);if(G.mv>0)G.mv--;log(p.name+' takes pain pills: +2 life, 1 movement lost.')}
+ p.gear.splice(i,1);afterFight();sync()}
+function shoot(x,y){if(!aim||moved)return;const p=cur(),{i,g}=aim;if(!aimT(p,g).some(([a,b])=>a===x&&b===y))return;
+ const c=killAt(p,K(x,y),g==='rifle'?2:99);log(p.name+' fires the '+GEAR[g][0]+' — '+c+' zombie'+(c>1?'s':'')+' down.');
+ if(g==='rifle')loseMove(p);p.gear.splice(i,1);aim=null;afterFight();sync()}
+function drawTile(){const nT=Object.keys(G.T).length,el=[];G.deck.forEach((d,i)=>{if(!(d.p==='X'&&nT<20))el.push(i)});if(!el.length)return null;let ix=el[0];
+ if(openEnds()<=2){const f=el.filter(i=>G.deck[i].b==='1111'&&!G.deck[i].p),N=el.length,n=f.length;
+  if(n){const den=N-1.4*n;if(den<=0)ix=f[rnd(n)];else{const w=1.4*(N-n)/den;let r=Math.random()*((N-n)+w*n);ix=el[el.length-1];for(const i of el){if((r-=f.includes(i)?w:1)<0){ix=i;break}}}}}
+ return G.deck.splice(ix,1)[0]}
 /* zombies & turn order */
 function zphase(){if(!(G.zs>0)||dv.freeze)return;if(G.nz){G.nz=0;log('The flare holds the horde back.');return}
  const al=G.P.filter(p=>p.ok),mv=[];G.zt--;
@@ -200,14 +262,14 @@ function zphase(){if(!(G.zs>0)||dv.freeze)return;if(G.nz){G.nz=0;log('The flare 
   al.forEach(p=>{const pk=K(p.x,p.y);if(D[pk]!==undefined&&(b===null||D[pk]<D[b]))b=pk});if(!b||!D[b])continue;
   const path=[b];while(P[path[0]]!==k)path.unshift(P[path[0]]);mv.push([k,path[Math.min(G.zs,path.length)-1],G.Z[k]])}
  mv.forEach(([a,b,n])=>{delete G.Z[a];G.Z[b]=(G.Z[b]||0)+n});if(mv.length)log('The horde shuffles closer…')}
-function beginTurn(){const p=cur();p.adr=0;G.ex=G.deck.length?0:1;G.dl=G.cfg.timer?now()+G.cfg.timer*1000:0;G.mv=0;G.rr=0;G.rv=null;G.drawn=null;p.tc=(p.tc||0)+1;chkZ();
+function beginTurn(){const p=cur();p.adr=0;p.turbo=0;p.nomv=0;G.loot=null;G.ex=G.deck.length?0:1;G.dl=G.cfg.timer?now()+G.cfg.timer*1000:0;G.mv=0;G.rr=0;G.rv=null;G.drawn=null;p.tc=(p.tc||0)+1;chkZ();
  if(G.cards&&p.tc>1&&p.tc%2===1){p.cd=[rc(),rc()];log(p.name+"'s ability cards are re-rolled.")}
  if(needZ(p)){G.ph='zroll';log('The dead stir — roll for zombie speed.')}else startAfterZ();sync()}
-function endTurn(force){if(G.win||(G.ph==='place'&&!force)||rolling)return;const al=G.P.filter(p=>p.ok);
+function endTurn(force){if(G.win||(G.ph==='place'&&!force)||rolling)return;cur().turbo=0;G.loot=null;const al=G.P.filter(p=>p.ok);
  if(!al.length){G.win={t:'lose'};return sync()}if(G.P.length>1&&al.length===1){G.win={id:al[0].id,t:'last'};return sync()}
  let i=G.t,w=0;do{i=(i+1)%G.P.length;if(i===0)w=1}while(!G.P[i].ok);if(w){zphase();G.rd++;if(G.P.length>1)log('— Turn '+(G.rd-1)+' complete: every survivor has moved —')}G.t=i;beginTurn()}
 const mustPlace=()=>!G.ex&&G.deck.length>0;
-function endBtn(){if(G.ph!=='move')return;if(mustPlace())return toast('Draw and place a tile first');endTurn()}
+function endBtn(){if(G.ph!=='move'||G.loot)return;if(mustPlace())return toast('Draw and place a tile first');endTurn()}
 function skipTurn(){if(G.ph==='place'&&G.drawn){G.deck.push(G.drawn);G.drawn=null;sel=null}endTurn(1)}
 const tmS=()=>{const t=Math.max(0,Math.ceil((G.dl-now())/1000));return'⏱ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function timeUp(){if(rolling||G.win||now()<G.dl)return;log(cur().name+' ran out of time.');skipTurn()}
@@ -256,18 +318,22 @@ function setH(mp){const o=mp?LO:opt,n=mp?'LO':'opt';return`<div class=row><span>
 <label><input type=checkbox ${o.cards?'checked':''} onchange="${n}.cards=this.checked"> Ability cards mode</label><br><small>Off = card-free variant. Map tiles are always drawn.</small>
 <div class=row><span>Move timer</span><select onchange="${n}.timer=+this.value">${TMS.map(([v,t])=>`<option value=${v} ${(o.timer||0)===v?'selected':''}>${t}</option>`).join('')}</select></div>
 ${mp?`<label><input type=checkbox ${LO.chat?'checked':''} onchange="LO.chat=this.checked"> In-game chat and private messages</label>`:''}`}
-const BUILD='9:00 AM 12/3/26';
+const BUILD='12:10 PM 12/3/26';
 const CHANGES=[
+ {v:'12/3/26 · 12:10 PM',t:['Duplicate gear is now stacked: you see one card per gear type with a count, like 2×.']},
+ {v:'12/3/26 · 10:00 AM',t:['The helipad is now a 4-way tile. The whole tile is drawn as a helipad with a helicopter, and a zombie stands on every one of its 9 squares.','The helipad cannot be drawn until there are 20 tiles on the map.','When the map has 2 or fewer open road connections, 4-way tiles are 40% more likely to be drawn.','New rare card: Supercharge (1 in 30 cards). All your rolls that move use a d12 (1–12).','Looting: Hospitals, Armories and Military Surplus trucks can be looted once, for 1 move per pick, as long as no zombies are left on that tile. Choose from 3 offers.','Armory gear: Knife, Machine gun, Rifle, Grenade. Hospital gear: Medkit, Adrenaline injection, Bandages, Pain pills. Surplus trucks: Ammo crate, Rations, Knife, Grenade.','Hospitals let you take 2 of the 3 offers if you have 2 or more moves left.','Updated How to play.']},
  {v:'12/3/26 · 9:00 AM',t:['Game renamed to Zombie Apocalypse.','New Machete card: +1 to attack rolls for your next 2 fights.','New Adrenaline boost: if your move starts on a zombie\'s square, you get +1 to all combat rolls that move.','Solo now opens its own settings screen before the game starts, so the main menu is simpler.','Larger maps: 3-way and 4-way road tiles are a little more common.','Quit button is red so it is harder to hit by accident.','Simpler How to play guide, a Changelog, and an update stamp on the main menu.']},
  {v:'12/2/26',t:['A turn is now every survivor moving once. Zombies move once, after the last survivor has moved.','Re-rolling movement costs 1 bullet, but 2 bullets after your second re-roll in the same move.','Lobby creation screen with all game settings, a move timer, and optional in-game chat with private messages.','Duplicate names in a lobby get a number, like Bob (2).','Tiles can be placed anywhere on the edge of the map and you must place one every move.','Fixed: the map could seal itself shut and strand the helipad. Fixed the Back button in the lobby list.']},
  {v:'Earlier versions',t:['Online multiplayer with room codes and a public lobby list, plus an optional no-cards mode.','3×3 tiles, combat with life and bullets, Hospital / Armory / Mansion buildings, the Military Surplus truck, pickups, zombies that wake up and hunt, zoom, roll animation and a solo developer panel.']}];
-const howH=()=>`<div class=how><h4>Your goal</h4><p>Find the helipad, defeat enough zombies (12 by default) and stand on the helipad to escape. If you run out of life, you are out.</p>
-<h4>On your move</h4><ol><li><b>Roll the die.</b> That is how many squares you can walk. Click a glowing square to go there.</li><li><b>Fight if you land on zombies.</b> You cannot skip it (see below).</li><li><b>Place a map tile.</b> Press Explore, choose any + spot on the edge of the map, turn the tile so the roads line up, then press Place. You must do this every move.</li><li><b>Press End move.</b></li></ol>
+const howH=()=>`<div class=how><h4>Your goal</h4><p>Find the helipad, defeat enough zombies (12 by default) and stand on the helipad to escape. The helipad is a big 4-way pad guarded by 9 zombies, and it only shows up after 20 tiles are on the map. If you run out of life, you are out.</p>
+<h4>On your move</h4><ol><li><b>Roll the die.</b> That is how many squares you can walk. Click a glowing square to go there.</li><li><b>Fight if you land on zombies.</b> You cannot skip it (see below).</li><li><b>Loot</b> a building if you want to (see below).</li><li><b>Place a map tile.</b> Press Explore, choose any + spot on the edge of the map, turn the tile so the roads line up, then press Place. You must do this every move.</li><li><b>Press End move.</b></li></ol>
 <h4>Fighting</h4><p>Press <b>Attack roll</b>. A 4, 5 or 6 defeats one zombie. If you roll 1–3, either spend bullets to lift the total up to 4, or roll again and lose 1 life. Keep going until the square is clear.</p>
-<h4>Pick-ups</h4><p>♥ gives +1 life. ▲ gives +1 bullet. Walk onto them (when no zombies are there) to collect them. Hospitals, Armories and Mansions hold lots of zombies and pick-ups.</p>
+<h4>Looting</h4><p>Hospitals, Armories and Military Surplus trucks can be looted <b>once</b>, but only when there are no zombies left anywhere on that tile. Stand on the tile, press <b>Loot</b> and pick 1 of 3 offers. Each pick costs 1 move. Hospitals let you pick 2 if you have 2 or more moves left. Mansions cannot be looted.</p>
+<h4>Gear</h4><p>Gear you loot appears in the Gear list. Use it any time during your move.</p><ul><li><b>Knife:</b> +1 to your next 2 combat rolls.</li><li><b>Machine gun:</b> kills up to 4 zombies on your square.</li><li><b>Rifle:</b> kills up to 2 zombies on a square within 1 of you, but you lose your movement.</li><li><b>Grenade:</b> kills every zombie on one square next to you.</li><li><b>Medkit:</b> +3 life, but you lose your movement.</li><li><b>Adrenaline injection:</b> +4–5 movement on your next move.</li><li><b>Bandages:</b> +1 life. <b>Pain pills:</b> +2 life, costs 1 movement.</li><li><b>Ammo crate:</b> +3 bullets. <b>Rations:</b> +2 life.</li></ul>
+<h4>Pick-ups</h4><p>♥ gives +1 life. ▲ gives +1 bullet. Walk onto them (when no zombies are there) to collect them.</p>
 <h4>Zombies</h4><p>They sleep at first, then wake up and shuffle toward the nearest survivor. They move once after every player has had a move.</p>
-<h4>Extras</h4><ul><li><b>More movement:</b> spend a bullet to roll again (it costs 2 bullets after your second re-roll in a move).</li><li><b>Adrenaline boost:</b> if your move starts on a zombie, you get +1 to all combat rolls that move.</li><li><b>Cards</b> (optional mode): one-time helpers like Machete, Medic and Molotov.</li></ul>
-<h4>Tips</h4><ul><li>Keep a few bullets in reserve for bad rolls.</li><li>Don't run far ahead of loot early on.</li><li>Explore toward open roads so the map keeps growing.</li></ul></div>`;
+<h4>Extras</h4><ul><li><b>More movement:</b> spend a bullet to roll again (it costs 2 bullets after your second re-roll in a move).</li><li><b>Adrenaline boost:</b> if your move starts on a zombie, you get +1 to all combat rolls that move.</li><li><b>Cards</b> (optional mode): one-time helpers like Machete and Medic. The very rare <b>Supercharge</b> makes all your rolls that move use a d12.</li></ul>
+<h4>Tips</h4><ul><li>Keep a few bullets in reserve for bad rolls.</li><li>Clear a building before you loot it, then pick the gear that fits your situation.</li><li>Explore toward open roads so the map keeps growing.</li></ul></div>`;
 const logH=()=>CHANGES.map(c=>`<h4>${esc(c.v)}</h4><ul>${c.t.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`).join('');
 function menuH(){return`<div class=wrap><h1>Zombie <span>Apocalypse</span></h1><div class=hz></div>
 <p class=mut>Cross the dead city, put the horde down, reach the helipad. 1–6 survivors.</p>
@@ -288,14 +354,14 @@ function roomH(){if(!R)return'<div class=wrap>Connecting…</div>';const ps=Obje
  return`<div class=wrap><h1>Staging <span>Area</span></h1><div class=hz></div><div class=card><small>${R.pub?'Public lobby':'Private room'} — share this code</small><div class=code>${esc(room)}</div></div>
 <div class=card><h3>Survivors (${ps.length}/6)</h3>${ps.map(([id,n])=>'<div>■ '+esc(clean(n))+(id===R.host?' <small>(host)</small>':'')+(id===uid?' <small>(you)</small>':'')+'</div>').join('')}<small>${R.cards?'Ability cards':'No cards'} · ${esc(R.hp)} life · ${esc(R.am)} bullets · ${esc(R.goal)} kills · zombies wake turn ${esc(R.zd||3)} · timer ${R.tm?esc(R.tm)+'s':'off'} · chat ${R.ch?'on':'off'}</small></div>
 ${R.host===uid?btn('Start game','startMP()','go'):'<p class=mut>Waiting for host…</p>'}${btn('Leave','leave()','g')}</div>`}
-function mapH(){const p=cur(),me=p.id===uid&&!G.win;let D={},sl=[];
- if(me&&G.ph==='move'&&G.mv>0)D=bfs(p.x,p.y,G.mv).D;if(me&&G.ph==='place')sl=slots(G.drawn);if(dvOn()&&dv.tile)sl=devSlots();
+function mapH(){const p=cur(),me=p.id===uid&&!G.win;let D={},sl=[],TG={};if(me&&aim)aimT(p,aim.g).forEach(([a,b])=>TG[K(a,b)]=1);
+ if(me&&G.ph==='move'&&G.mv>0&&!aim&&!G.loot)D=bfs(p.x,p.y,G.mv).D;if(me&&G.ph==='place')sl=slots(G.drawn);if(dvOn()&&dv.tile)sl=devSlots();
  const ks=Object.keys(G.T).map(k=>k.split(',').map(Number)),X=ks.map(a=>a[0]),Y=ks.map(a=>a[1]),x0=Math.min(...X)-1,x1=Math.max(...X)+1,y0=Math.min(...Y)-1,y1=Math.max(...Y)+1;
  let h=`<div id=grid style="--z:${Z}px;grid-template-columns:repeat(${x1-x0+1},calc(var(--z)*3))">`;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=G.T[K(x,y)];
   if(t){h+=`<div class=tl style="background-image:url(${img(t,t.o)})">`;
    for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++){const gx=x*3+cx,gy=y*3+cy,ck=K(gx,gy),z=G.Z[ck],rc=D[ck]>0,pp=G.P.filter(q=>q.ok&&q.x===gx&&q.y===gy);
-    const oc=dvT()?`devCell(${gx},${gy})`:rc?`go(${gx},${gy})`:'';h+=`<div class="c ${rc?'rc':''} ${dvT()?'dt':''}" ${oc?`onclick="${oc}"`:''}>${lt(G.L[ck])}${z?`<i class=zb>${z}</i>`:''}${pp.map((q,i)=>`<b class=pp ${q.id===p.id?'id=me':''} style="background:${q.c};left:${i*30}%">${q.name[0].toUpperCase()}</b>`).join('')}</div>`}h+='</div>'}
+    const tg=TG[ck],oc=dvT()?`devCell(${gx},${gy})`:tg?`shoot(${gx},${gy})`:rc?`go(${gx},${gy})`:'';h+=`<div class="c ${rc?'rc':''} ${tg?'tg':''} ${dvT()?'dt':''}" ${oc?`onclick="${oc}"`:''}>${lt(G.L[ck])}${z?`<i class=zb>${z}</i>`:''}${pp.map((q,i)=>`<b class=pp ${q.id===p.id?'id=me':''} style="background:${q.c};left:${i*30}%">${q.name[0].toUpperCase()}</b>`).join('')}</div>`}h+='</div>'}
   else{const s=sl.find(a=>a.tx===x&&a.ty===y);
    if(s){const on=sel&&sel.tx===x&&sel.ty===y;h+=`<div class="tl gh ${on?'on':''}" onclick="${dvOn()&&dv.tile?`devPlace(${x},${y})`:`pick(${x},${y})`}" style="${on?`background-image:url(${img({id:G.drawn.id,p:G.drawn.p},rot(G.drawn.b,s.rs[sel.i%s.rs.length]))})`:''}">${on?'':'+'}</div>`}else h+='<div class=tl></div>'}}
  return h+'</div>'}
@@ -303,21 +369,26 @@ const SPR={h:'<svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" 
  a:'<svg viewBox="0 0 20 20"><polygon points="7,2 13,2 14,8 6,8" fill="#c8642a" stroke="#000" stroke-width="1.5"/><rect x="6" y="8" width="8" height="10" fill="#d9a42b" stroke="#000" stroke-width="1.5"/><rect x="6" y="15" width="8" height="2" fill="#8a6a14"/></svg>'};
 const lt=l=>l?`<u class=it>${SPR[l]}</u>`:'';
 const dieH=()=>rolling?`<div>${Array.from({length:rolling},()=>'<span class="die rl">?</span>').join('')}<small>rolling…</small></div>`:G.lr?`<div>${G.lr.v.map(n=>`<span class=die>${n}</span>`).join('')}<small>${G.lr.t}</small></div>`:'';
+function lootH(){const L=G.loot;return`<h3>Loot: ${NAMES[L.t]}</h3><p class=w>${L.n?'Take another? It costs 1 more move.':(L.max===2?'Choose up to 2 (1 move each).':'Choose 1 (costs 1 move).')}</p>`
+ +L.opts.map(id=>btn(GEAR[id][0]+'<br><small>'+GEAR[id][1]+'</small>','lootPick("'+id+'")','g')).join('')+btn(L.n?'Done':'Cancel','lootDone()','g')}
 function actsH(){const p=cur(),[k,t]=tileAt(p);if(G.win||rolling)return'';if(p.id!==uid)return`<p class=w>Waiting for ${p.name}…</p>`;
- const z=G.Z[K(p.x,p.y)]||0;let h='<h3>Your move</h3>';
+ const z=G.Z[K(p.x,p.y)]||0;if(G.loot)return lootH();let h='<h3>Your move</h3>';
  if(G.ph==='zroll')h+=`<p class=w>The dead are stirring. Roll for zombie speed${G.P.length===1?' (3 dice, highest counts)':''}.</p>`+btn('🎲 Roll zombie speed','zroll()','go');
  if(G.ph==='roll')h+=btn('🎲 Roll movement','roll()','go');
  if(G.ph==='move')h+=`<p>Moves left: <b>${G.mv}</b>${G.mv?' — click a glowing square.':''}</p>`+btn('+ Bonus move ('+mvCost()+' bullet'+(mvCost()>1?'s':'')+')','more()','',p.ammo<mvCost())+btn('Explore (draw tile)','explore()','go',G.ex||!G.deck.length)+btn('End move','endBtn()','g',mustPlace())+(mustPlace()?'<p class=w>You must draw and place a tile before ending your move.</p>':'');
+ if(G.ph==='move'&&lootTile(t)&&!t.lt){const zt=tileZ(k);h+=btn('🎒 Loot '+NAMES[t.p]+' (1 move)','lootOpen()','go',G.mv<1||zt>0)+(zt>0?'<p class=mut>Clear every zombie on this building to loot it.</p>':G.mv<1?'<p class=mut>You need at least 1 move left to loot.</p>':'')}
  if(G.ph==='place')h+=`<p class=w>Pick any + slot on the map edge, rotate, then place.</p>`+btn('⟳ Rotate','spin()','g',!sel)+btn('Place tile','place()','go',!sel);
  if(G.ph==='fight'){h+=`<p class=w>${z} zombie(s) here. You must roll!</p>`+(bonusList(p).length?`<p class=mut>Bonus: ${bonusList(p).join(', ')}</p>`:'');
   if(G.rv===null)h+=btn('🎲 Attack roll','attack()','go');
   else{const n=4-G.rv;h+=`<p>Roll total <b>${G.rv}</b> — need 4.</p>`+btn('+1 bullet','spend(1)','',p.ammo<1)+(n>1?btn('Spend '+n+' bullets','spend('+n+')','',p.ammo<n):'')+btn('Re-roll (−1 life)','reroll(0)','g')}}
  if(t&&t.p==='X'&&G.ph!=='fight'&&G.ph!=='zroll')h+=p.k>=G.goal?btn('🚁 EVACUATE','evac()','go'):`<p class=mut>Helipad: need ${G.goal-p.k} more kills.</p>`;
+ if(aim)h+='<p class=w>Aim: click a red square.</p>'+btn('Cancel aim','cancelAim()','g');
+ if((p.gear||[]).length&&['roll','move','fight'].includes(G.ph))h+='<h3>Gear</h3>'+[...new Set(p.gear)].map(g=>{const n=p.gear.filter(x=>x===g).length;return btn((n>1?'<b>'+n+'×</b> ':'')+GEAR[g][0]+'<br><small>'+GEAR[g][1]+'</small>',`useGear(${p.gear.indexOf(g)})`,'g')}).join('');
  if((G.cards||dvOn())&&p.cd.length)h+='<h3>Ability cards</h3>'+p.cd.map((c,i)=>btn(CARDS[c][0]+'<br><small>'+CARDS[c][1]+'</small>',`useCard(${i})`,'g')).join('');return h}
-function gameH(){const w=G.win,wn=w&&w.id?G.P.find(p=>p.id===w.id).name:'',solo=G.P.length===1,
+function gameH(){if(aim&&cur().id!==uid)aim=null;const w=G.win,wn=w&&w.id?G.P.find(p=>p.id===w.id).name:'',solo=G.P.length===1,
  zs=G.zs>0?G.zs+' sq/turn'+(solo?' ('+Math.max(0,G.zt)+' turns left)':' · after every survivor moves'):G.rd>=G.cfg.zd?'awaiting speed roll':'dormant until turn '+G.cfg.zd;
  return`<div id=game><div class=zm>${btn('+','zoom(1.2)')}${btn('−','zoom(.83)')}</div><div id=map>${mapH()}</div><div class=side><h1 style="font-size:21px">Zombie <span>Apocalypse</span></h1><small>Turn ${G.rd} · deck ${G.deck.length}${room?' · room '+room:''}<br>Zombies: ${zs}</small>${G.dl?`<div id=tm class=tm>${tmS()}</div>`:''}
-${G.P.map((p,i)=>`<div class="pc ${i===G.t?'on':''} ${p.ok?'':'dead'}"><b style="color:${p.c}">■ ${p.name}</b> · ♥ ${p.hp} · ▲ ${p.ammo} · ☠ ${p.k}/${G.goal}${p.mach>0?' · 🔪'+p.mach:''}${p.adr?' · ⚡':''}</div>`).join('')}
+${G.P.map((p,i)=>`<div class="pc ${i===G.t?'on':''} ${p.ok?'':'dead'}"><b style="color:${p.c}">■ ${p.name}</b> · ♥ ${p.hp} · ▲ ${p.ammo} · ☠ ${p.k}/${G.goal}${p.mach>0?' · 🔪'+p.mach:''}${p.knife>0?' · 🗡'+p.knife:''}${p.turbo?' · d12':''}${p.adr?' · ⚡':''}${p.nxt?' · 💉':''}</div>`).join('')}
 ${dieH()}${actsH()}<div id=log>${G.log.slice(-12).reverse().map(l=>'<div>'+l+'</div>').join('')}</div><br>${btn('Quit','leave()','rd')}${G.P.length===1&&!room?btn('Dev','devToggle()','g'):''}</div></div>
 ${w?`<div class=ov><div><h1>${w.t==='lose'?'Overrun':w.t==='last'?wn+' <span>survives</span>':wn+' <span>escapes!</span>'}</h1><p>${w.t==='lose'?'Everyone is dead.':'The chopper lifts off.'}</p>${btn('Main menu','leave(true)')}</div></div>`:''}`}
 function zoom(f){const m=$('#map'),a=m.scrollLeft+m.clientWidth/2,b=m.scrollTop+m.clientHeight/2,o=Z;Z=Math.max(18,Math.min(110,Z*f));const r=Z/o;render();const n=$('#map');n.scrollLeft=a*r-n.clientWidth/2;n.scrollTop=b*r-n.clientHeight/2}
@@ -331,7 +402,7 @@ document.addEventListener('pointerup',()=>{if(dr&&dr.mv){moved=true;setTimeout((
 document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#map')){e.preventDefault();zoom(e.deltaY<0?1.1:.9)}},{passive:false});
 window.addEventListener('beforeunload',()=>{if(NET&&room&&R&&!R.st){if(R.host===uid)db.ref('rooms/'+room).remove();else db.ref('rooms/'+room+'/pl/'+uid).remove()}});
 /* ---------- developer panel (solo only; toggle with ` or the Dev button) ---------- */
-const DT={'4':['4-way','1111',''],'3':['3-way','1110',''],s:['Straight','1010',''],c:['Curve','1100',''],d:['Dead end (blank)','0010',''],H:['Hospital','0010','H'],A:['Armory','0010','A'],M:['Mansion','0010','M'],X:['Helipad','0010','X'],S:['Military Surplus','1010','S']};
+const DT={'4':['4-way','1111',''],'3':['3-way','1110',''],s:['Straight','1010',''],c:['Curve','1100',''],d:['Dead end (blank)','0010',''],H:['Hospital','0010','H'],A:['Armory','0010','A'],M:['Mansion','0010','M'],X:['Helipad','1111','X'],S:['Military Surplus','1010','S']};
 const dvOn=()=>!!(dv.open&&G&&G.P.length===1&&!room),dvT=()=>dvOn()&&dv.tool,devP=()=>G.P[0];
 let dvLines=[];
 function dvo(t){dvLines.push(String(t));if(dvLines.length>200)dvLines.shift();const c=$('#dvc');if(c){c.textContent=dvLines.join('\n');c.scrollTop=1e9}}
@@ -355,6 +426,7 @@ function devCell(x,y){if(moved)return;const k=K(x,y),p=devP(),t=dv.tool;
  else if(t==='h'||t==='a')G.L[k]=t;else if(t==='x')delete G.L[k];
  else if(t==='tp'){p.x=x;p.y=y;devFight();collect(p)}sync()}
 function devCard(c,use){if(!CARDS[c])return dvo('unknown card '+c);const p=devP();p.cd.push(c);if(use)useCard(p.cd.length-1);sync()}
+function devGear(g,use){const p=devP();(p.gear=p.gear||[]).push(g);if(use)useGear(p.gear.length-1);sync()}
 function devTog(){['god','inf','freeze'].forEach(k=>{const e=$('#dv_'+k);if(e)e.checked=!!dv[k]});const f=$('#dvf');if(f)f.value=dv.force||0}
 function devInfo(){const e=$('#dvi');if(!e||!dvOn())return;const p=devP(),zs=Object.values(G.Z),L=Object.values(G.L),dk={},m=performance.memory;
  G.deck.forEach(d=>{const q=d.p||'road';dk[q]=(dk[q]||0)+1});
@@ -367,12 +439,12 @@ function devInfo(){const e=$('#dvi');if(!e||!dvOn())return;const p=devP(),zs=Obj
  `Flags god:${+!!dv.god} inf:${+!!dv.inf} freeze:${+!!dv.freeze} force:${dv.force||'-'}`].join('\n')}
 function dvCmd(line){line=line.trim();if(!line)return;dvo('> '+line);const[a,...r]=line.split(/\s+/),n=+r[0],p=devP();
  try{switch(a){
- case'help':dvo('hp|ammo|move|kills <n> · tile <type> <tx> <ty> [rot] (types: '+Object.keys(DT)+') · zombie <n> [gx gy] · item h|a [gx gy] · card|use <'+Object.keys(CARDS)+'> · tp gx gy · speed n · round n · god · inf · freeze · force n · top <type> · deck · clearz · cleari · win · lose · state · js <code> · cls');break;
+ case'help':dvo('hp|ammo|move|kills <n> · tile <type> <tx> <ty> [rot] (types: '+Object.keys(DT)+') · zombie <n> [gx gy] · item h|a [gx gy] · card|use <'+Object.keys(CARDS)+'> · gear|usegear <'+Object.keys(GEAR)+'> · tp gx gy · speed n · round n · god · inf · freeze · force n · top <type> · deck · clearz · cleari · win · lose · state · js <code> · cls');break;
  case'hp':case'ammo':case'move':case'kills':devRes(a,n);break;
  case'tile':devPlaceAt(+r[1],+r[2],r[0],+r[3]||0,dv.spawn);break;
  case'zombie':{const k=r[1]!==undefined?K(+r[1],+r[2]):K(p.x,p.y);G.Z[k]=(G.Z[k]||0)+(n||1);devFight();sync();break}
  case'item':{const k=r[1]!==undefined?K(+r[1],+r[2]):K(p.x,p.y);G.L[k]=r[0]==='a'?'a':'h';sync();break}
- case'card':devCard(r[0]);break;case'use':devCard(r[0],1);break;
+ case'card':devCard(r[0]);break;case'use':devCard(r[0],1);break;case'gear':devGear(r[0]);break;case'usegear':devGear(r[0],1);break;
  case'tp':p.x=+r[0];p.y=+r[1];devFight();collect(p);sync();break;
  case'speed':G.zs=n;G.zt=10;sync();break;case'round':G.rd=n;sync();break;
  case'god':case'inf':case'freeze':dv[a]=!dv[a];dvo(a+' '+(dv[a]?'ON':'OFF'));devTog();break;
@@ -398,6 +470,7 @@ function dvCmd(line){line=line.trim();if(!line)return;dvo('> '+line);const[a,...
 <details><summary>Zombies &amp; map tools</summary><button onclick="devZ('me')">Spawn N on me</button><button onclick="devZ('rand')">Spawn N random</button><button onclick="devZ('clear')">Clear all</button><br>
 Click tool: <select onchange="dv.tool=this.value;render()"><option value="">none</option><option value="z+">+ zombie</option><option value="z-">− zombie</option><option value="h">place ♥</option><option value="a">place ▲</option><option value="x">remove item</option><option value="tp">teleport me</option></select></details>
 <details><summary>Cards</summary>${Object.entries(CARDS).map(([k,v])=>`<div><b>${v[0]}</b> <small>${v[1]}</small><br><button onclick="devCard('${k}')">Add</button><button onclick="devCard('${k}',1)">Spawn &amp; use</button></div>`).join('')}</details>
+<details><summary>Gear</summary>${Object.entries(GEAR).map(([k,v])=>`<div><b>${v[0]}</b> <small>${v[1]}</small><br><button onclick="devGear('${k}')">Add</button><button onclick="devGear('${k}',1)">Add &amp; use</button></div>`).join('')}</details>
 <details><summary>Cheats</summary><label><input type=checkbox id=dv_god onchange="dv.god=this.checked"> god mode</label> <label><input type=checkbox id=dv_inf onchange="dv.inf=this.checked"> infinite ammo</label> <label><input type=checkbox id=dv_freeze onchange="dv.freeze=this.checked"> freeze zombies</label><br>
 Force dice <select id=dvf onchange="dv.force=+this.value">${[0,1,2,3,4,5,6].map(n=>`<option value=${n}>${n||'off'}</option>`).join('')}</select><br>
 <button onclick="zphase();sync()">Run zombie phase</button><button onclick="G.deck=[];sync()">Empty deck</button><button onclick="evac()">Win</button></details>
