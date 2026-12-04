@@ -152,7 +152,7 @@ const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus
 const VSC=['zmaster','distract','miscalc','lotsammo'];
 const rc=vs=>{if(Math.random()<1/30)return'turbo';const k=Object.keys(CARDS).filter(c=>c!=='turbo'&&(vs||!VSC.includes(c)));return k[rnd(k.length)]},spd=h=>h>=6?3:h>=3?2:1;
 let rolling=0,iv;
-function rollN(n,t,cb){if(rolling)return;const mx=t!=='zombie speed'&&cur()&&cur().turbo?12:6,v=Array.from({length:n},()=>dv.force||1+rnd(mx));
+function rollN(n,t,cb0){if(rolling)return;const tn0=G&&G.tn||0,t0=G&&G.t,cb=v=>{if(!G||G.win||(G.tn||0)!==tn0||G.t!==t0){rolling=0;return render()}cb0(v)};const mx=t!=='zombie speed'&&cur()&&cur().turbo?12:6,v=Array.from({length:n},()=>dv.force||1+rnd(mx));
  if(localStorage.noanim==='1')return cb(v);
  rolling=n;render();iv=setInterval(()=>document.querySelectorAll('.die.rl').forEach(e=>e.textContent=1+rnd(mx)),70);
  setTimeout(()=>{clearInterval(iv);rolling=0;cb(v)},700)}
@@ -319,12 +319,17 @@ function beginTurn(){const p=cur();p.adr=0;p.turbo=0;p.nomv=0;G.loot=null;G.ex=G
  if(G.cards&&p.tc>1&&p.tc%2===1){p.cd=[rc(G.cfg.mode==='vs'),rc(G.cfg.mode==='vs')];log(p.name+"'s ability cards are re-rolled.")}
  if(needZ(p)){G.ph='zroll';log('The dead stir — roll for zombie speed.')}else startAfterZ();sync()}
 function endTurn(force){if(G.win||(G.ph==='place'&&!force)||rolling)return;cur().turbo=0;cur().dis=0;cur().lots=0;pend=null;G.loot=null;if(chkWin())return sync();
+ if(room&&NET)db.ref('rooms/'+room+'/sk').set({tn:G.tn||0,t:now()});G.tn=(G.tn||0)+1;
  let i=G.t,w=0;do{i=(i+1)%G.P.length;if(i===0)w=1}while(!G.P[i].ok);if(w){zphase();G.rd++;if(G.P.length>1)log('— Turn '+(G.rd-1)+' complete: every survivor has moved —')}G.t=i;beginTurn()}
 const mustPlace=()=>!G.ex&&G.deck.length>0;
 function endBtn(){if(G.ph!=='move'||G.loot)return;if(mustPlace())return toast('Draw and place a tile first');endTurn()}
 function skipTurn(){if(G.ph==='place'&&G.drawn){G.deck.push(G.drawn);G.drawn=null;sel=null}endTurn(1)}
 const tmS=()=>{const t=Math.max(0,Math.ceil((G.dl-now())/1000));return'⏱ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-function timeUp(){if(rolling||G.win||now()<G.dl)return;log(cur().name+' ran out of time.');skipTurn()}
+let tuTry={tn:-1,t:0};
+function timeUp(){if(rolling||G.win||now()<G.dl)return;const tn=G.tn||0,doIt=()=>{if(!G||G.win||(G.tn||0)!==tn||rolling)return;log(cur().name+' ran out of time.');skipTurn()};
+ if(!(room&&NET))return doIt();
+ if(tuTry.tn===tn&&Date.now()-tuTry.t<15000)return;tuTry={tn,t:Date.now()};
+ db.ref('rooms/'+room+'/sk').transaction(v=>v&&v.tn===tn&&now()-v.t<15000?undefined:{tn,t:now()},undefined,false).then(r=>{if(r&&r.committed)doIt()}).catch(()=>{})}
 setInterval(()=>{if(!G||view!=='game'||G.win||!G.dl)return;const e=$('#tm');if(e){e.textContent=tmS();e.classList.toggle('lo',G.dl-now()<=10000)}
  const late=now()-G.dl;if(late>0&&(cur().id===uid||(late>6000&&room&&R&&R.host===uid)))timeUp()},500);
 
@@ -350,7 +355,7 @@ async function startMP(){if(!R||R.host!==uid)return;const mode=R.mode==='coop'?'
  let ids=Object.entries(R.pl).map(([id,n])=>({id,name:n,tm:0}));
  if(team==='2v2'){ids.forEach(q=>q.tm=teamOf(q.id));const A=shuf(ids.filter(q=>!q.tm)),B=shuf(ids.filter(q=>q.tm));if(A.length!==2||B.length!==2)return toast('2v2 needs exactly 2 survivors on each team');ids=[A[0],B[0],A[1],B[1]]}
  else ids=shuf(ids);
- G=newGame(ids,{cards:!!R.cards,goal:R.goal,hp:R.hp,ammo:R.am,zd:R.zd||3,sur:R.sur||30,timer:R.tm||0,mode,team});await db.ref('states/'+room).set(JSON.stringify(G));db.ref('rooms/'+room+'/st').set(1)}
+ G=newGame(ids,{cards:!!R.cards,goal:R.goal,hp:R.hp,ammo:R.am,zd:R.zd||3,sur:R.sur||30,timer:R.tm||0,mode,team});await db.ref('rooms/'+room+'/sk').remove();await db.ref('states/'+room).set(JSON.stringify(G));db.ref('rooms/'+room+'/st').set(1)}
 function leave(quiet){
  if(!quiet&&room&&G&&G.P.length>1&&!G.win){const me=G.P.find(p=>p.id===uid);if(me&&me.ok){me.ok=0;log(me.name+' abandons the group.');if(cur().id===uid)skipTurn();else{chkWin();sync()}}}
  anim=null;pend=null;aim=null;chatStop();stopLobbies();
@@ -373,8 +378,9 @@ function setH(mp){const o=mp?LO:opt,n=mp?'LO':'opt';return`<div class=row><span>
 <label><input type=checkbox ${o.cards?'checked':''} onchange="${n}.cards=this.checked"> Ability cards mode</label><br><small>Off = card-free variant. Map tiles are always drawn.</small>
 <div class=row><span>Move timer</span><select onchange="${n}.timer=+this.value">${TMS.map(([v,t])=>`<option value=${v} ${(o.timer||0)===v?'selected':''}>${t}</option>`).join('')}</select></div>
 ${mp?`<label><input type=checkbox ${LO.chat?'checked':''} onchange="LO.chat=this.checked"> In-game chat and private messages</label>`:''}`}
-const BUILD='12:45 PM 12/3/26';
+const BUILD='8:30 PM 12/3/26';
 const CHANGES=[
+ {v:'12/3/26 · 8:30 PM',t:['Bug fix: players being skipped more than once. A turn timeout can now only be applied once per turn, even if the host and the player\'s own device both notice it, or a device wakes up late with an out-of-date game. A dice result that arrives after the turn has already moved on is now discarded instead of being applied to the next player.']},
  {v:'12/3/26 · 12:45 PM',t:['Menu changes: "Host lobby" now opens the staging area straight away. The lobby code, mode choice and all match settings are in one place, and the host can change them while players join. "Active lobbies" is now "All lobbies" and only lists lobbies that are still open (games already in progress are not shown). Lobby rows show the mode.','Multiplayer now has two modes: VS (the default, every survivor for themselves) and Co-op. Ability cards can be switched on in either mode.','Co-op: play All together, or 2v2 with two teams of two (4 players, you can switch teams in the lobby). Teammates pool their kills. Evacuated survivors leave the map, and the team wins when all of its surviving members have escaped. In 2v2, the first team to do so wins, or the last team standing.','Co-op teamwork: +1 to combat rolls while a teammate shares your square, and you can pass a teammate on your square 1 bullet or 1 life.','Optional movement animation: your survivor now walks along the roads to where you clicked. It is visual only, and you can turn it off on the main menu.','Four new VS-only cards: Zombie Master (place 5 zombies anywhere that is free of survivors), Distraction (a survivor cannot attack zombies on their next move, unless zombies are on their square), Miscalculation (double the zombies on one building) and Lots of Ammo (before looting an Armory: +3 bullets and loot 2 items; Military Surplus trucks give +1 bullet).','Looting now opens a popup in the middle of the screen with the 3 offers. It closes when you have picked your item(s).','You can now draw and place a map tile before you roll for movement.','Updated How to play.']},
  {v:'12/3/26 · 12:10 PM',t:['Duplicate gear is now stacked: you see one card per gear type with a count, like 2×.']},
  {v:'12/3/26 · 10:00 AM',t:['The helipad is now a 4-way tile. The whole tile is drawn as a helipad with a helicopter, and a zombie stands on every one of its 9 squares.','The helipad cannot be drawn until there are 20 tiles on the map.','When the map has 2 or fewer open road connections, 4-way tiles are 40% more likely to be drawn.','New rare card: Supercharge (1 in 30 cards). All your rolls that move use a d12 (1–12).','Looting: Hospitals, Armories and Military Surplus trucks can be looted once, for 1 move per pick, as long as no zombies are left on that tile. Choose from 3 offers.','Armory gear: Knife, Machine gun, Rifle, Grenade. Hospital gear: Medkit, Adrenaline injection, Bandages, Pain pills. Surplus trucks: Ammo crate, Rations, Knife, Grenade.','Hospitals let you take 2 of the 3 offers if you have 2 or more moves left.','Updated How to play.']},
