@@ -93,7 +93,7 @@ const tex=(w,h,base,cols,n,seed)=>{const r=rng(seed);return'url('+mk(w,h,x=>{x.f
  s.setProperty('--rs',tex(128,128,'#6b3a1f',['#8a4b22','#4d2812','#a35c2a','#35190b'],2500,3))})();
 
 /* ---------- tile model & art ---------- */
-function cells(o,p){const g=[[0,0,0],[0,0,0],[0,0,0]];if(o.includes('1'))g[1][1]=1;
+function cells(o,p){const g=[[0,0,0],[0,0,0],[0,0,0]];if(p==='G')return g;if(o.includes('1'))g[1][1]=1;
  SQ.forEach(([cx,cy],i)=>{if(o[i]==='1')g[cy][cx]=1});if(p&&p!=='S'&&p!=='X'){const[cx,cy]=SQ[(o.indexOf('1')+2)%4];g[cy][cx]=2}return g}
 const GC={},cellsT=t=>GC[t.id+t.o]||(GC[t.id+t.o]=cells(t.o,t.p)),IC={};
 function helipadImg(r){return mk(240,240,x=>{
@@ -130,9 +130,14 @@ const hh=(x,y,s)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul
  vn=(x,y,s)=>{const x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=hh(x0,y0,s),b=hh(x0+1,y0,s),c=hh(x0,y0+1,s),d=hh(x0+1,y0+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v},
  fbm=(x,y,s)=>vn(x/4,y/4,s)*.62+vn(x/2+31.7,y/2+17.3,s+7)*.38;
 /* two seeded noise fields (development and vegetation) decide the biome of every map position; the area around the town square is always city */
-function biomeAt(tx,ty){const c=G&&G.cfg;if(!c||!c.biomes)return'c';const d2=tx*tx+ty*ty;if(d2<=4)return'c';
- const d=Math.sqrt(d2),s=G.seed||1,K2=v=>.5+(v-.5)*1.7,dev=K2(fbm(tx,ty,s))+.3*Math.max(0,1-(d-2)/4),veg=K2(fbm(tx+57,ty-23,s+101));
- return dev>=.68?'c':dev>=.52?'s':veg>=.56?'w':dev>=.36?'f':'e'}
+let BCs=null,BR={},BF={};
+function rawB(tx,ty,s){const d2=tx*tx+ty*ty;if(d2<=4)return'c';const d=Math.sqrt(d2),K2=v=>.5+(v-.5)*1.7,dev=K2(fbm(tx,ty,s))+.15*Math.max(0,1-(d-2)/3),veg=K2(fbm(tx+57,ty-23,s+101)),fm=K2(fbm(tx-91,ty+47,s+211));
+ return dev>=.8?'c':dev>=.64?'s':veg>=.58?'w':fm>=.3?'f':'e'}
+/* cities and suburbs never touch farmland: a strip of open fields always lies between them */
+function biomeAt(tx,ty){const c=G&&G.cfg;if(!c||!c.biomes)return'c';const s=G.seed||1;if(BCs!==s){BCs=s;BR={};BF={}}const k=tx+','+ty;if(BF[k])return BF[k];
+ const rw=(x,y)=>{const q=x+','+y;return BR[q]||(BR[q]=rawB(x,y,s))};let b=rw(tx,ty);
+ if(b==='f')for(let a=-2;a<=2&&b==='f';a++)for(let e=-2;e<=2;e++){const r=rw(tx+a,ty+e);if(r==='c'||(r==='s'&&Math.abs(a)<=1&&Math.abs(e)<=1)){b='e';break}}
+ return BF[k]=b}
 const bmCtx=(tx,ty)=>({b:biomeAt(tx,ty),n:[[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>biomeAt(tx+a,ty+b)),d:[[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>biomeAt(tx+a,ty+b))});
 const biomeP=(p,b)=>!p||!'HAM'.includes(p)?p:b==='w'?'L':b==='f'?'F':b==='e'?'':p;
 function mkTile(d,o,tx,ty){const t={id:d.id,o,p:d.p};if(G.cfg.biomes){t.bm=biomeAt(tx,ty);t.p=biomeP(t.p,t.bm)}return t}
@@ -194,28 +199,11 @@ function farmStrip(x,r){x.fillStyle='#8a7650';x.fillRect(3,3,234,74);spk(x,3,3,2
  x.fillStyle='#0005';x.beginPath();x.arc(212,44,17,0,7);x.fill();x.fillStyle='#b9bbb6';x.beginPath();x.arc(210,40,16,0,7);x.fill();x.strokeStyle='#8a8c88';x.lineWidth=3;x.beginPath();x.arc(210,40,10,0,7);x.stroke();x.fillStyle='#d6d8d2';x.beginPath();x.arc(207,37,4,0,7);x.fill();
  for(let i=0;i<3;i++){x.fillStyle='#cdb04c';x.beginPath();x.arc(104+i*5,56-i*3,6,0,7);x.fill()}
  x.fillStyle='#3d6b3a';x.fillRect(190,62,22,10);x.fillStyle='#222';x.fillRect(192,60,5,5);x.fillRect(205,60,5,5)}
-/* the town square: the start tile */
-function townImg(r){return mk(240,240,x=>{
- x.fillStyle='#8c8472';x.fillRect(0,0,240,240);
- for(let j=0;j<240;j+=8)for(let i=(j/8%2)*8;i<240;i+=16){x.fillStyle=['#958d7a','#80786a','#9a927f','#877f6e'][r()*4|0];x.fillRect(i+1,j+1,14,6)}
- const road=(X,Y,w,h,vert)=>{x.fillStyle='#2b2b2d';x.fillRect(X,Y,w,h);spk(x,X,Y,w,h,300,['#38383a','#1c1c1e','#434345'],r);x.fillStyle='#a49e8a';if(vert){x.fillRect(X,Y,6,h);x.fillRect(X+w-6,Y,6,h)}else{x.fillRect(X,Y,w,6);x.fillRect(X,Y+h-6,w,6)}};
- road(80,0,80,80,1);road(160,80,80,80,0);road(80,160,80,80,1);road(0,80,80,80,0);
- x.fillStyle='#e8e2cf';for(let i=0;i<6;i++){x.fillRect(88+i*11,66,7,12);x.fillRect(88+i*11,162,7,12);x.fillRect(66,88+i*11,12,7);x.fillRect(162,88+i*11,12,7)}
- x.strokeStyle='#b89a2ecc';x.lineWidth=3;x.setLineDash([10,9]);x.beginPath();x.moveTo(120,0);x.lineTo(120,62);x.moveTo(120,178);x.lineTo(120,240);x.moveTo(0,120);x.lineTo(62,120);x.moveTo(178,120);x.lineTo(240,120);x.stroke();x.setLineDash([]);
- [[0,0,'#7a3b2e'],[160,0,'#4b5563'],[0,160,'#3f5b45'],[160,160,'#8a5a32']].forEach(([X,Y,c],i)=>{x.fillStyle='#0006';x.fillRect(X+8,Y+9,70,70);x.fillStyle='#cfc4a6';x.fillRect(X+4,Y+4,70,70);x.fillStyle=c;x.fillRect(X+8,Y+8,62,62);x.fillStyle='#0004';x.fillRect(X+39,Y+8,31,62);x.fillStyle='#00000066';x.fillRect(X+38,Y+8,2,62);
-  x.fillStyle='#5d5a52';x.fillRect(X+14,Y+14,12,10);x.fillRect(X+46,Y+48,10,10);
-  const ax=X<80?X+74:X-6,ay=Y<80?Y+74:Y-6;x.save();for(let k=0;k<7;k++){x.fillStyle=k%2?'#e8e2cf':['#b3261e','#2f6b4a','#c98a1e','#2a4f8a'][i];if(Y<80)x.fillRect(X+8+k*9,ay-2,9,8);else x.fillRect(X+8+k*9,ay-2,9,8)}x.restore()});
- x.fillStyle='#d9d4c4';x.beginPath();x.arc(30,30,13,0,7);x.fill();x.strokeStyle='#222';x.lineWidth=2;x.beginPath();x.arc(30,30,13,0,7);x.stroke();x.beginPath();x.moveTo(30,30);x.lineTo(30,21);x.moveTo(30,30);x.lineTo(37,33);x.stroke();
- x.fillStyle='#0004';x.beginPath();x.arc(124,125,58,0,7);x.fill();x.fillStyle='#b8b09a';x.beginPath();x.arc(120,120,56,0,7);x.fill();
- x.strokeStyle='#6e6858';x.lineWidth=3;for(const rr of [56,46]){x.beginPath();x.arc(120,120,rr,0,7);x.stroke()}
- for(let i=0;i<16;i++){const a=i*Math.PI/8;x.strokeStyle='#8f8872';x.lineWidth=2;x.beginPath();x.moveTo(120+Math.cos(a)*34,120+Math.sin(a)*34);x.lineTo(120+Math.cos(a)*56,120+Math.sin(a)*56);x.stroke()}
- x.fillStyle='#8f8f8a';x.beginPath();x.arc(120,120,32,0,7);x.fill();x.fillStyle='#4f9cc2';x.beginPath();x.arc(120,120,26,0,7);x.fill();
+/* the fountain in the middle of the start tile */
+function fountain(x){x.fillStyle='#0005';x.beginPath();x.arc(124,125,40,0,7);x.fill();x.fillStyle='#b8b09a';x.beginPath();x.arc(120,120,38,0,7);x.fill();
+ x.strokeStyle='#6e6858';x.lineWidth=3;x.beginPath();x.arc(120,120,38,0,7);x.stroke();x.fillStyle='#8f8f8a';x.beginPath();x.arc(120,120,31,0,7);x.fill();x.fillStyle='#4f9cc2';x.beginPath();x.arc(120,120,26,0,7);x.fill();
  x.strokeStyle='#a8dcef';x.lineWidth=1.5;for(const rr of [20,14]){x.beginPath();x.arc(120,120,rr,.3,4.2);x.stroke()}
- x.fillStyle='#a9a9a2';x.beginPath();x.arc(120,120,9,0,7);x.fill();x.fillStyle='#d2d2cb';x.beginPath();x.arc(118,118,4,0,7);x.fill();
- [[96,96],[144,96],[96,144],[144,144]].forEach(([a,b])=>{x.fillStyle='#6b6657';x.fillRect(a-10,b-10,20,20);x.fillStyle='#3a2a1c';x.fillRect(a-8,b-8,16,16);tree(x,a,b,9,r)});
- [[120,72],[120,168],[72,120],[168,120]].forEach(([a,b],i)=>{x.fillStyle='#0005';x.fillRect(a-9,b-3,18,8);x.fillStyle='#7a5a38';x.fillRect(a-10,b-4,20,7)});
- x.fillStyle='#ffd27a';[[76,76],[164,76],[76,164],[164,164]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,3,0,7);x.fill()});
- x.strokeStyle='#000a';x.lineWidth=3;x.strokeRect(0,0,240,240)}).toDataURL('image/jpeg',.88)}
+ x.fillStyle='#a9a9a2';x.beginPath();x.arc(120,120,9,0,7);x.fill();x.fillStyle='#d2d2cb';x.beginPath();x.arc(118,118,4,0,7);x.fill()}
 /* smooth transitions: tint the borders toward the neighbouring biome and let its scenery creep in */
 function edgeFx(x,bx,g,o,r){const S=240,C=80,W=72,b=bx.b,roads=[];g.forEach((row,cy)=>row.forEach((v,cx)=>{if(v===1)roads.push([cx*C,cy*C])}));
  const clipNoRoad=()=>{x.beginPath();x.rect(0,0,S,S);roads.forEach(([a,c])=>x.rect(a,c,C,C));x.clip('evenodd')};
@@ -233,8 +221,8 @@ function edgeFx(x,bx,g,o,r){const S=240,C=80,W=72,b=bx.b,roads=[];g.forEach((row
  for(let j=0;j<4;j++){const nb=bx.d[j];if(nb===b||bx.n[j]!==b||bx.n[(j+1)%4]!==b)continue;const cx=j===0||j===1?S:0,cy=j===1||j===2?S:0,M=mixc(PAL[b].g,PAL[nb].g);
   x.save();clipNoRoad();const gr=x.createRadialGradient(cx,cy,0,cx,cy,W);gr.addColorStop(0,M+'c0');gr.addColorStop(1,M+'00');x.fillStyle=gr;x.fillRect(0,0,S,S);x.restore();
   for(let k=0;k<5;k++){const a=r()*Math.PI/2,dd=Math.pow(r(),1.4)*W*.85,px=cx+(cx?-1:1)*Math.abs(Math.cos(a))*dd,py=cy+(cy?-1:1)*Math.abs(Math.sin(a))*dd,ccx=Math.min(2,Math.floor(px/C)),ccy=Math.min(2,Math.floor(py/C));if(g[ccy][ccx]!==0)continue;PROP[nb](px,py,.8)}}}
-function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:bmCtx(tx,ty),p=t.p,B=bx?bx.b:(p==='L'?'w':p==='F'?'f':'c'),key=t.id+o+(p||'')+(bx?bx.b+bx.n.join('')+bx.d.join(''):B);if(IC[key])return IC[key];
- const g=cells(o,p),r=rng(hs(t.id)),S=240,C=80,pd=p&&p!=='S'&&p!=='X'?(o.indexOf('1')+2)%4:-1;if(p==='X')return IC[key]=helipadImg(r);if(t.id==='s0')return IC[key]=townImg(r);
+function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:bmCtx(tx,ty),p=t.p,B=p==='G'?'f':bx?bx.b:(p==='L'?'w':p==='F'?'f':'c'),key=t.id+o+(p||'')+(bx?bx.b+bx.n.join('')+bx.d.map((v,j)=>v!==bx.b&&bx.n[j]===bx.b&&bx.n[(j+1)%4]===bx.b?v:'-').join(''):B);if(IC[key])return IC[key];
+ const g=cells(o,p),r=rng(hs(t.id)),S=240,C=80,pd=p&&p!=='S'&&p!=='X'&&p!=='G'?(o.indexOf('1')+2)%4:-1;if(p==='X')return IC[key]=helipadImg(r);
  const inS=(cx,cy)=>pd===0?cy===0:pd===1?cx===2:pd===2?cy===2:pd===3?cx===0:false,urb=B==='c'||B==='s';
  return IC[key]=mk(S,S,x=>{
   x.fillStyle=PAL[B].g;x.fillRect(0,0,S,S);spk(x,0,0,S,S,3000,GS[B],r);
@@ -248,7 +236,7 @@ function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:
     else{x.fillStyle='#393a3d';x.fillRect(X+3,Y+3,C-6,C-6);x.fillStyle='#ffffff55';for(let i=1;i<5;i++)x.fillRect(X+i*15,Y+8,2,30);x.fillStyle=['#6b2a24','#2f4a3a','#555'][rnd(3)];x.fillRect(X+14+r()*30,Y+44,24,14)}}}));
   if(urb){x.strokeStyle='#b89a2ecc';x.lineWidth=3;x.setLineDash([10,9]);
    o.split('').forEach((c,i)=>{if(c==='1'){x.beginPath();x.moveTo(120,120);x.lineTo(120+(DX[i])*120,120+DY[i]*120);x.stroke()}});x.setLineDash([])}
-  else{x.strokeStyle='#0003';x.lineWidth=4;o.split('').forEach((c,i)=>{if(c==='1')for(const off of[-10,10]){x.beginPath();x.moveTo(120-DY[i]*off,120+DX[i]*off);x.lineTo(120-DY[i]*off+DX[i]*120,120+DX[i]*off+DY[i]*120);x.stroke()}})}
+  else if(p!=='G'){x.strokeStyle='#0003';x.lineWidth=4;o.split('').forEach((c,i)=>{if(c==='1')for(const off of[-10,10]){x.beginPath();x.moveTo(120-DY[i]*off,120+DX[i]*off);x.lineTo(120-DY[i]*off+DX[i]*120,120+DX[i]*off+DY[i]*120);x.stroke()}})}
   g.forEach((row,cy)=>row.forEach((v,cx)=>{if(v===1&&urb&&r()<.3){x.save();x.translate(cx*C+20+r()*40,cy*C+20+r()*40);x.rotate(r()*6);x.fillStyle=['#6b2a24','#2f4a3a','#5a5a5e','#6a5a2a'][rnd(4)];x.fillRect(-14,-8,28,16);x.fillStyle='#111';x.fillRect(-6,-6,12,12);x.restore()}
    if(v===1&&r()<(urb?.25:.12)){x.fillStyle='#4a0f0e';for(let i=0;i<4;i++){x.beginPath();x.arc(cx*C+10+r()*60,cy*C+10+r()*60,3+r()*7,0,7);x.fill()}}}));
   if(pd>=0){x.save();x.translate(S/2,S/2);x.rotate(pd*Math.PI/2);x.translate(-S/2,-S/2);
@@ -263,11 +251,12 @@ function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:
    if(p==='F'){x.fillStyle='#a8402e';x.beginPath();x.moveTo(X-22,Y-2);x.lineTo(X-16,Y-20);x.lineTo(X+16,Y-20);x.lineTo(X+22,Y-2);x.lineTo(X+22,Y+22);x.lineTo(X-22,Y+22);x.closePath();x.fill();x.strokeStyle='#f0e6d0';x.lineWidth=3;x.strokeRect(X-13,Y-2,26,22);x.beginPath();x.moveTo(X-13,Y-2);x.lineTo(X+13,Y+20);x.moveTo(X+13,Y-2);x.lineTo(X-13,Y+20);x.stroke()}
    if(p==='X'){x.strokeStyle='#d9a42b';x.beginPath();x.arc(X,Y,30,0,7);x.stroke();x.fillStyle='#d9a42b';x.font='900 38px Impact';x.textAlign='center';x.fillText('H',X,Y+14)}}
   if(p==='S'){x.save();x.translate(120,120);x.rotate(.5);x.fillStyle='#000a';x.fillRect(-40,-14,86,44);x.fillStyle='#4b5535';x.fillRect(-42,-20,60,40);x.fillStyle='#39422a';x.fillRect(18,-18,28,36);x.fillStyle='#222';for(let i=0;i<3;i++){x.beginPath();x.arc(-32+i*20,-22,7,0,7);x.fill();x.beginPath();x.arc(-32+i*20,22,7,0,7);x.fill()}x.fillStyle='#d8d0b0';x.font='900 20px Impact';x.fillText('★',-24,6);x.strokeStyle='#d9a42b';x.lineWidth=3;x.strokeRect(-42,-20,88,40);x.restore()}
+  if(t.id==='s0')fountain(x);
   if(bx){edgeFx(x,bx,g,o,r);x.strokeStyle='#0007';x.lineWidth=2;const E=[[0,1,S,1],[S-1,0,S-1,S],[0,S-1,S,S-1],[1,0,1,S]];for(let i=0;i<4;i++)if(bx.n[i]===bx.b){x.beginPath();x.moveTo(E[i][0],E[i][1]);x.lineTo(E[i][2],E[i][3]);x.stroke()}}
   else{x.strokeStyle='#000a';x.lineWidth=3;x.strokeRect(0,0,S,S)}}).toDataURL('image/jpeg',.85)}
 
 /* ---------- engine ---------- */
-const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus',L:'Lodge',F:'Farmhouse'},CARDS={sprint:['Sprint','+2 movement'],med:['Field Medic','Heal 1–2 life'],ammo:['Supply Drop','+2 bullets'],molo:['Molotov','Kill all zombies where you stand'],luck:['Lucky Charm','Free re-roll in combat'],flare:['Flare','Zombies skip their next move'],machete:['Machete','+1 to attack rolls for your next 2 fights'],turbo:['Supercharge','RARE: all your rolls this move use a d12 (1–12)'],
+const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus',L:'Lodge',F:'Farmhouse',G:'Farmland field'},CARDS={sprint:['Sprint','+2 movement'],med:['Field Medic','Heal 1–2 life'],ammo:['Supply Drop','+2 bullets'],molo:['Molotov','Kill all zombies where you stand'],luck:['Lucky Charm','Free re-roll in combat'],flare:['Flare','Zombies skip their next move'],machete:['Machete','+1 to attack rolls for your next 2 fights'],turbo:['Supercharge','RARE: all your rolls this move use a d12 (1–12)'],
  zmaster:['Zombie Master','VS: place 5 zombies on any squares not occupied by a survivor'],distract:['Distraction','VS: pick a survivor — they cannot attack zombies on their next move'],miscalc:['Miscalculation','VS: pick a building — the zombies on it are doubled'],lotsammo:['Lots of Ammo','VS: use before looting an Armory: +3 bullets and loot 2 items (Surplus truck: +1 bullet)']};
 const VSC=['zmaster','distract','miscalc','lotsammo'];
 const rc=vs=>{if(Math.random()<1/30)return'turbo';const k=Object.keys(CARDS).filter(c=>c!=='turbo'&&(vs||!VSC.includes(c)));return k[rnd(k.length)]},spd=h=>h>=6?3:h>=3?2:1;
@@ -276,10 +265,10 @@ function rollN(n,t,cb0){if(rolling)return;const tn0=G&&G.tn||0,t0=G&&G.t,cb=v=>{
  if(localStorage.noanim==='1')return cb(v);
  rolling=n;render();iv=setInterval(()=>document.querySelectorAll('.die.rl').forEach(e=>e.textContent=1+rnd(mx)),70);
  setTimeout(()=>{clearInterval(iv);rolling=0;cb(v)},700)}
-function mkDeck(sur){const B={'4':'1111','3':'1110','s':'1010','c':'1100','d':'0010'},d=[];let n=0;
+function mkDeck(sur,bio){const B={'4':'1111','3':'1110','s':'1010','c':'1100','d':'0010'},d=[];let n=0;
  [['4',7],['3',11],['s',10],['c',8]].forEach(([k,c])=>{for(let i=0;i<c;i++)d.push({id:'t'+n++,b:B[k],p:k==='s'&&Math.random()<1/sur?'S':''})});
- 'HHHHHHAAAAAMMMMM'.split('').forEach(p=>d.push({id:'t'+n++,b:B.d,p}));shuf(d);d.splice(19+rnd(20),0,{id:'t'+n++,b:'1111',p:'X'});return d}
-function newGame(pl,c){return{T:{"0,0":{id:'s0',o:'1111',p:''}},Z:{},L:{},seed:rnd(2e9)+1,hp:{},hu:{},deck:mkDeck(c.sur),cfg:c,mode:c.mode||'solo',team:c.team||'all',cards:c.cards,goal:c.goal,
+ 'HHHHHHAAAAAMMMMM'.split('').forEach(p=>d.push({id:'t'+n++,b:B.d,p}));if(bio)for(let i=0;i<5;i++)d.push({id:'t'+n++,b:'1111',p:'G'});shuf(d);d.splice(19+rnd(20),0,{id:'t'+n++,b:'1111',p:'X'});return d}
+function newGame(pl,c){return{T:{"0,0":{id:'s0',o:'1111',p:''}},Z:{},L:{},seed:rnd(2e9)+1,hp:{},hu:{},deck:mkDeck(c.sur,c.biomes),cfg:c,mode:c.mode||'solo',team:c.team||'all',cards:c.cards,goal:c.goal,
  P:pl.map((p,i)=>({id:p.id,name:clean(p.name)||'Player',x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:COLS[i%6],tc:1,cd:c.cards?[rc(c.mode==='vs'),rc(c.mode==='vs')]:[],gear:[],tm:p.tm||0,ev:0})),
  t:0,ph:'roll',mv:0,rv:null,lr:null,drawn:null,ex:0,dl:c.timer?now()+c.timer*1000:0,nz:0,rr:0,zs:0,zt:0,rd:1,win:null,log:['Town square. Find the helipad, reach '+c.goal+' kills, get out. The dead stir on turn '+c.zd+'.']}}
 function sync(){if(dvOn()){const p=G.P[0];if(dv.god)p.hp=Math.max(p.hp,9);if(dv.inf)p.ammo=Math.max(p.ammo,99)}if(room&&NET)db.ref('states/'+room).set(JSON.stringify(G));render()}
@@ -288,7 +277,7 @@ const wk=(gx,gy)=>{const t=G.T[tkey(gx,gy)];return t?cellsT(t)[((gy%3)+3)%3][((g
 function bfs(sx,sy,lim){const D={[K(sx,sy)]:0},P={},q=[[sx,sy]];
  while(q.length){const[x,y]=q.shift(),d=D[K(x,y)];if(d>=lim)continue;
   for(let i=0;i<4;i++){const nx=x+DX[i],ny=y+DY[i],k=K(nx,ny);if(D[k]!==undefined)continue;const b=wk(nx,ny);if(b<0)continue;
-   if(tkey(x,y)!==tkey(nx,ny)&&!(wk(x,y)===1&&b===1))continue;D[k]=d+1;P[k]=K(x,y);q.push([nx,ny])}}return{D,P}}
+   D[k]=d+1;P[k]=K(x,y);q.push([nx,ny])}}return{D,P}}
 const poiC=(k,t)=>{const[tx,ty]=k.split(',').map(Number),d=(t.o.indexOf('1')+2)%4;return K(tx*3+SQ[d][0],ty*3+SQ[d][1])};
 const tileAt=p=>{const k=tkey(p.x,p.y);return[k,G.T[k]]};
 function collect(p){const k=K(p.x,p.y),l=G.L[k];if(!l||G.Z[k])return;
@@ -309,12 +298,12 @@ function zroll(){if(G.ph!=='zroll')return;const p=cur(),solo=G.P.length===1;
   startAfterZ();sync()})}
 function startAfterZ(){const p=cur();G.ph='roll';G.mv=0;if(G.Z[K(p.x,p.y)]){G.ph='fight';G.mv=-1;p.adr=1;log(p.name+' is swarmed! Adrenaline boost: +1 to all combat rolls this move.');if(p.dis){p.dis=0;log('Zombies are on '+p.name+"'s square, so the Distraction wears off.")}}else collect(p)}
 /* placing tiles */
-const okp=(o,tx,ty)=>{let c=0;for(let d=0;d<4;d++){const n=G.T[K(tx+DX[d],ty+DY[d])];if(n){if(n.o[(d+2)%4]!==o[d])return 0;if(o[d]==='1')c=1}}return c};
+const okp=(o,tx,ty,fld)=>{let c=0;for(let d=0;d<4;d++){const n=G.T[K(tx+DX[d],ty+DY[d])];if(n){if(fld||n.p==='G'){c=1;continue}if(n.o[(d+2)%4]!==o[d])return 0;if(o[d]==='1')c=1}}return c};
 function openEnds(t,ek){let n=0;const all=Object.assign({},G.T);if(ek)all[ek]=t;for(const k in all){const[x,y]=k.split(',').map(Number),o=all[k].o;for(let i=0;i<4;i++)if(o[i]==='1'&&!all[K(x+DX[i],y+DY[i])])n++}return n}
 function slots(d){const a=[],seen={};
  for(const k in G.T){const[x,y]=k.split(',').map(Number);
   for(let i=0;i<4;i++){const sx=x+DX[i],sy=y+DY[i],sk=K(sx,sy);if(G.T[sk]||seen[sk])continue;seen[sk]=1;
-   const os={},rs=[];for(let r=0;r<4;r++){const o=rot(d.b,r);if(!os[o]&&okp(o,sx,sy)&&(d.p==='X'||openEnds({o},K(sx,sy))>0)){os[o]=1;rs.push(r)}}if(rs.length)a.push({tx:sx,ty:sy,rs})}}return a}
+   const os={},rs=[];for(let r=0;r<4;r++){const o=rot(d.b,r);if(!os[o]&&okp(o,sx,sy,d.p==='G')&&(d.p==='X'||openEnds({o},K(sx,sy))>0)){os[o]=1;rs.push(r)}}if(rs.length)a.push({tx:sx,ty:sy,rs})}}return a}
 function explore(){const p=cur();if((G.ph!=='move'&&G.ph!=='roll')||G.ex||G.loot||pend||aim)return;
  for(let n=G.deck.length;n>0;n--){const d=drawTile();if(!d)break;
   if(slots(d).length){G.drawn=d;G.pp=G.ph;G.ph='place';G.ex=1;sel=null;log(p.name+' draws a map tile'+(d.p?(G.cfg.biomes&&'HAM'.includes(d.p)?' (a building)':' ('+NAMES[d.p]+')'):'')+'.');return sync()}
@@ -325,6 +314,7 @@ function spawnTile(tx,ty,t){const ck=(cx,cy)=>K(tx*3+cx,ty*3+cy),all=[];for(let 
  const drop=(h,a)=>{const cs=shuf(all.slice());[...Array(h).fill('h'),...Array(a).fill('a')].forEach((it,i)=>{G.L[cs[i]]=it})};
  if(t.p==='X'){all.forEach(c=>G.Z[c]=1)}
  else if(t.p==='S'){shuf(all.filter((_,i)=>cellsT(t)[(i/3)|0][i%3]===1)).slice(0,2+rnd(2)).forEach(c=>G.Z[c]=1);drop(rnd(3),rnd(3))}
+ else if(t.p==='G'){shuf(all.slice()).slice(0,rnd(3)).forEach(c=>G.Z[c]=1);drop(rnd(2),0)}
  else if(t.p==='L'){G.Z[shuf(all.slice())[0]]=1;drop(rnd(2),0)}
  else if(t.p==='F'){shuf(all.slice()).slice(0,1+rnd(2)).forEach(c=>G.Z[c]=1);drop(rnd(2),0)}
  else if(t.p){shuf(all.slice()).slice(0,2+rnd(5)).forEach(c=>G.Z[c]=1);
@@ -511,8 +501,9 @@ function setH(mp){const o=mp?LO:opt,n=mp?'LO':'opt';return`<div class=row><span>
 <label><input type=checkbox ${o.biomes!==false?'checked':''} onchange="${n}.biomes=this.checked"> Biomes (city, suburbs, forest, farmland, open fields)</label><br><label><input type=checkbox ${o.cards?'checked':''} onchange="${n}.cards=this.checked"> Ability cards mode</label><br><small>Off = card-free variant. Map tiles are always drawn.</small>
 <div class=row><span>Move timer</span><select onchange="${n}.timer=+this.value">${TMS.map(([v,t])=>`<option value=${v} ${(o.timer||0)===v?'selected':''}>${t}</option>`).join('')}</select></div>
 ${mp?`<label><input type=checkbox ${LO.chat?'checked':''} onchange="LO.chat=this.checked"> In-game chat and private messages</label>`:''}`}
-const BUILD='10:45 AM 12/4/26';
+const BUILD='10:25 AM 12/4/26';
 const CHANGES=[
+ {v:'12/4/26 · 10:25 AM',t:['Biomes: cities are smaller, and farmland never touches a city or suburb: a strip of open fields always lies between them. All five biomes are common enough to show up in nearly every game.','New tile: Big farmland, one whole tile of fields. Every square on it can be walked on. 5 are added to the deck when Biomes is on.','Movement: you can now cross onto the next tile from any square. You no longer need a road on both sides.','The start tile now looks like the other city tiles, with just a fountain in the middle.','Dev panel: new button to fill a 50x50 area with 4-way tiles (the start tile is left alone).']},
  {v:'12/4/26 · 10:45 AM',t:['Biome areas are now slightly larger on average (about a third bigger across).']},
  {v:'12/4/26 · 10:30 AM',t:['Suburbs: tiles now have only 1–2 zombies, and a zombie only bursts out of a house you passed while you are standing on that same tile (and much less often).','Lodge and Farmhouse no longer leave bullets lying on the ground. Bullets come only from looting them.','Mansions can now be looted: Rifle, Medkit, Flare or Bullets (you are offered 3 of the 4). New Flare gear: the horde does not move in the next zombie phase.']},
  {v:'12/4/26 · 10:05 AM',t:['Biomes: the map now grows into different areas depending on where tiles sit relative to the town square. Areas are generated from seeded noise, so they are different every game, and the zone around the start is always city. Edges blend into neighbouring biomes.','The start tile is now a town square.','City: unchanged. Suburbs: houses and gardens, lots of zombies, and a house you walked past can (rarely, once per house) release a zombie. Forest: few zombies and one structure, the Lodge (healing, some bullets, rare rifle, one zombie). Farmland: fields and Farmhouses (bullets, medkits, knives, rare rifle). Open fields: empty grassland.','Building tiles take the form of the biome they are placed in. Biomes is an option (on by default) in solo and host settings.']},
@@ -523,7 +514,7 @@ const CHANGES=[
  {v:'12/3/26 · 9:00 AM',t:['Game renamed to Zombie Apocalypse.','New Machete card: +1 to attack rolls for your next 2 fights.','New Adrenaline boost: if your move starts on a zombie\'s square, you get +1 to all combat rolls that move.','Solo now opens its own settings screen before the game starts, so the main menu is simpler.','Larger maps: 3-way and 4-way road tiles are a little more common.','Quit button is red so it is harder to hit by accident.','Simpler How to play guide, a Changelog, and an update stamp on the main menu.']},
  {v:'12/2/26',t:['A turn is now every survivor moving once. Zombies move once, after the last survivor has moved.','Re-rolling movement costs 1 bullet, but 2 bullets after your second re-roll in the same move.','Lobby creation screen with all game settings, a move timer, and optional in-game chat with private messages.','Duplicate names in a lobby get a number, like Bob (2).','Tiles can be placed anywhere on the edge of the map and you must place one every move.','Fixed: the map could seal itself shut and strand the helipad. Fixed the Back button in the lobby list.']},
  {v:'Earlier versions',t:['Online multiplayer with room codes and a public lobby list, plus an optional no-cards mode.','3×3 tiles, combat with life and bullets, Hospital / Armory / Mansion buildings, the Military Surplus truck, pickups, zombies that wake up and hunt, zoom, roll animation and a solo developer panel.']}];
-const howH=()=>`<div class=how><h4>Biomes</h4><p>With Biomes on, the map grows into different areas. <b>City</b> surrounds the town square. <b>Suburbs</b> have many zombies, and a house you walked past may rarely release one, but only while you stand on that tile. <b>Forest</b> has few zombies; its Lodge gives healing and some bullets (rifles are rare). <b>Farmland</b> has Farmhouses with bullets, medkits, knives and the odd rifle. <b>Open fields</b> are empty grassland.</p><h4>Your goal</h4><p>Find the helipad, defeat enough zombies (12 by default) and stand on the helipad to escape. The helipad is a big 4-way pad guarded by 9 zombies, and it only shows up after 20 tiles are on the map. If you run out of life, you are out.</p>
+const howH=()=>`<div class=how><h4>Biomes</h4><p>With Biomes on, the map grows into different areas. <b>City</b> surrounds the town square. <b>Suburbs</b> have many zombies, and a house you walked past may rarely release one, but only while you stand on that tile. <b>Forest</b> has few zombies; its Lodge gives healing and some bullets (rifles are rare). <b>Farmland</b> has Farmhouses with bullets, medkits, knives and the odd rifle, plus big farmland tiles you can walk anywhere on; it never touches a city, only open fields do. <b>Open fields</b> are empty grassland.</p><h4>Your goal</h4><p>Find the helipad, defeat enough zombies (12 by default) and stand on the helipad to escape. The helipad is a big 4-way pad guarded by 9 zombies, and it only shows up after 20 tiles are on the map. If you run out of life, you are out.</p>
 <h4>Game modes</h4><ul><li><b>Solo:</b> just you against the dead.</li><li><b>VS</b> (default in multiplayer): every survivor for themselves. The first to evacuate wins.</li><li><b>Co-op:</b> work together. Play <b>All together</b>, or <b>2v2</b> with two teams of two. Teammates pool their kills toward the goal. Once your team has enough, walk onto the helipad and press Evacuate. You leave the map, and your team wins when every surviving member has escaped. In 2v2 the first team to do that wins, or the last team standing. While a teammate shares your square you get <b>Teamwork +1</b> to combat rolls, and you can give them 1 bullet or 1 life.</li><li>Ability cards can be switched on in VS or Co-op (or left off).</li></ul>
 <h4>On your move</h4><ol><li><b>Roll the die.</b> That is how many squares you can walk. Click a glowing square to go there and your survivor walks along the roads (you can turn this animation off on the main menu). Want a tile first? You can press <b>Explore</b> and place a tile <i>before</i> you roll.</li><li><b>Fight if you land on zombies.</b> You cannot skip it (see below).</li><li><b>Loot</b> a building if you want to (see below).</li><li><b>Place a map tile.</b> Press Explore, choose any + spot on the edge of the map, turn the tile so the roads line up, then press Place. You must do this every move.</li><li><b>Press End move.</b></li></ol>
 <h4>Fighting</h4><p>Press <b>Attack roll</b>. A 4, 5 or 6 defeats one zombie. If you roll 1–3, either spend bullets to lift the total up to 4, or roll again and lose 1 life. Keep going until the square is clear.</p>
@@ -569,6 +560,7 @@ function roomH(){if(!R)return'<div class=wrap>Connecting…</div>';const ps=Obje
 ${host?hostSet():`<div class=card><h3>Match</h3><b class=w>${mdName(R.mode,R.team)}</b> — <small>${MODEINFO[co?(t2?'2v2':'all'):'vs']}</small><br><small>${R.cards?'Ability cards':'No cards'} · biomes ${rv('bm',1)?'on':'off'} · ${esc(R.hp)} life · ${esc(R.am)} bullets · ${esc(R.goal)} ${co?'team ':''}kills · zombies wake turn ${esc(R.zd||3)} · timer ${R.tm?esc(R.tm)+'s':'off'} · chat ${R.ch?'on':'off'}</small></div>`}
 <div class=card><h3>Survivors (${ps.length}/${cap})</h3>${t2?`<div class=tm2>${[0,1].map(t=>`<div><b>Team ${'AB'[t]}</b> (${tn(t).length})${tn(t).map(row).join('')}</div>`).join('')}</div>`:ps.map(row).join('')}</div>
 ${host?btn('Start game','startMP()','go',bad)+(bad?'<p class=w>2v2 needs exactly 2 survivors on each team.</p>':''):'<p class=mut>Waiting for host…</p>'}${btn('Leave','leave()','g')}</div>`}
+const BU={},bu=d=>BU[d]||(BU[d]=URL.createObjectURL(new Blob([Uint8Array.from(atob(d.slice(d.indexOf(',')+1)),c=>c.charCodeAt(0))],{type:'image/jpeg'})));
 function mapH(){const p=cur(),me=p.id===uid&&!G.win;let D={},sl=[],TG={};if(me&&aim)aimT(p,aim.g).forEach(([a,b])=>TG[K(a,b)]=1);
  if(me&&pend&&pend.k==='mis')for(const k in G.T)if(canMis(k)){const[a,b]=k.split(',').map(Number);for(let i=0;i<9;i++)TG[K(a*3+i%3,b*3+((i/3)|0))]=1}
  if(me&&G.ph==='move'&&G.mv>0&&!aim&&!pend&&!anim&&!G.loot){D=bfs(p.x,p.y,G.mv).D;if(p.dis)for(const k in D)if(G.Z[k])delete D[k]}if(me&&G.ph==='place')sl=slots(G.drawn);if(dvOn()&&dv.tile)sl=devSlots();
@@ -576,7 +568,7 @@ function mapH(){const p=cur(),me=p.id===uid&&!G.win;let D={},sl=[],TG={};if(me&&
  const PS=G.P.filter(q=>q.ok).map(q=>{const a=anim&&anim.id===q.id?anim.path[anim.i]:[q.x,q.y];return[q,a[0],a[1]]}),zm=me&&pend&&pend.k==='zm';
  let h=`<div id=grid style="--z:${Z}px;grid-template-columns:repeat(${x1-x0+1},calc(var(--z)*3))">`;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=G.T[K(x,y)];
-  if(t){h+=`<div class=tl style="background-image:url(${img(t,t.o,x,y)})">`;
+  if(t){h+=`<div class=tl style="background-image:url(${bu(img(t,t.o,x,y))})">`;
    for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++){const gx=x*3+cx,gy=y*3+cy,ck=K(gx,gy),z=G.Z[ck],rc=D[ck]>0,pp=PS.filter(a=>a[1]===gx&&a[2]===gy).map(a=>a[0]),pz=zm&&legalZ(gx,gy);
     const tg=TG[ck],oc=dvT()?`devCell(${gx},${gy})`:tg&&pend?`misPick(${gx},${gy})`:pz?`zmPlace(${gx},${gy})`:tg?`shoot(${gx},${gy})`:rc?`go(${gx},${gy})`:'';h+=`<div class="c ${rc?'rc':''} ${tg?'tg':''} ${pz?'zp':''} ${dvT()?'dt':''}" ${oc?`onclick="${oc}"`:''}>${lt(G.L[ck])}${z?`<i class=zb>${z}</i>`:''}${pp.map((q,i)=>`<b class="pp ${anim&&anim.id===q.id?'mv':''}" ${q.id===p.id?'id=me':''} style="background:${q.c};left:${i*30}%">${q.name[0].toUpperCase()}</b>`).join('')}</div>`}h+='</div>'}
   else{const s=sl.find(a=>a.tx===x&&a.ty===y);
@@ -625,7 +617,7 @@ document.addEventListener('pointerup',()=>{if(dr&&dr.mv){moved=true;setTimeout((
 document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#map')){e.preventDefault();zoom(e.deltaY<0?1.1:.9)}},{passive:false});
 window.addEventListener('beforeunload',()=>{if(NET&&room&&R&&!R.st){if(R.host===uid)db.ref('rooms/'+room).remove();else db.ref('rooms/'+room+'/pl/'+uid).remove()}});
 /* ---------- developer panel (solo only; toggle with ` or the Dev button) ---------- */
-const DT={'4':['4-way','1111',''],'3':['3-way','1110',''],s:['Straight','1010',''],c:['Curve','1100',''],d:['Dead end (blank)','0010',''],H:['Hospital','0010','H'],A:['Armory','0010','A'],M:['Mansion','0010','M'],L:['Lodge','0010','L'],F:['Farmhouse','0010','F'],X:['Helipad','1111','X'],S:['Military Surplus','1010','S']};
+const DT={'4':['4-way','1111',''],'3':['3-way','1110',''],s:['Straight','1010',''],c:['Curve','1100',''],d:['Dead end (blank)','0010',''],H:['Hospital','0010','H'],A:['Armory','0010','A'],M:['Mansion','0010','M'],L:['Lodge','0010','L'],F:['Farmhouse','0010','F'],G:['Big farmland','1111','G'],X:['Helipad','1111','X'],S:['Military Surplus','1010','S']};
 const dvOn=()=>!!(dv.open&&G&&G.P.length===1&&!room),dvT=()=>dvOn()&&dv.tool,devP=()=>G.P[0];
 let dvLines=[];
 function dvo(t){dvLines.push(String(t));if(dvLines.length>200)dvLines.shift();const c=$('#dvc');if(c){c.textContent=dvLines.join('\n');c.scrollTop=1e9}}
@@ -634,6 +626,8 @@ const devSlots=()=>{const o={};for(const k in G.T){const[x,y]=k.split(',').map(N
 function devPlaceAt(tx,ty,type,r,sp){const d=DT[type];if(!d)return dvo('unknown tile type '+type);const t={id:'d'+(dv.n++),o:rot(d[1],((r%4)+4)%4),p:d[2]},k=K(tx,ty);if(G.cfg.biomes)t.bm=biomeAt(tx,ty);G.T[k]=t;if(sp)spawnTile(tx,ty,t);log('[dev] '+d[0]+' at '+k);sync()}
 const devPlace=(x,y)=>{if(!moved&&dv.tile)devPlaceAt(x,y,dv.tile,dv.rot,dv.spawn)};
 function devSel(){const e=$('#dvt');if(!e)return;const k=e.value,d=DT[k];$('#dvp').src=img({id:'pv'+k,p:d[2]},rot(d[1],dv.rot));if(dv.tile){dv.tile=k;render()}}
+function devFill(){const R=25;let n=0;for(let x=-R;x<R;x++)for(let y=-R;y<R;y++){if(!x&&!y)continue;const k=K(x,y),t={id:'v'+(((x*5+y*3)%3+3)%3),o:'1111',p:''};if(G.cfg.biomes)t.bm=biomeAt(x,y);G.T[k]=t;n++;for(let i=0;i<9;i++){const c=K(x*3+i%3,y*3+((i/3)|0));delete G.Z[c];delete G.L[c]}}
+ log('[dev] filled 50x50 with 4-way tiles ('+n+' tiles)');dvo('filled '+n+' tiles');sync()}
 const devArm=on=>{dv.tile=on?$('#dvt').value:null;render()};
 const devTop=()=>{const d=DT[$('#dvt').value];G.deck.unshift({id:'d'+(dv.n++),b:d[1],p:d[2]});log('[dev] next draw: '+d[0]);sync()};
 function devFight(){const p=devP();if(G.Z[K(p.x,p.y)]&&(G.ph==='move'||G.ph==='roll')){if(G.ph==='roll')G.mv=-1;G.ph='fight';G.rv=null;log('[dev] swarmed!')}}
@@ -687,7 +681,7 @@ function dvCmd(line){line=line.trim();if(!line)return;dvo('> '+line);const[a,...
 <select id=dvt onchange=devSel()>${Object.entries(DT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><button onclick="dv.rot=(dv.rot+1)%4;devSel()">⟳ Rotate</button><br>
 <label><input type=checkbox checked onchange="dv.spawn=this.checked"> spawn zombies/items</label><br>
 <button onclick="devArm(1)">Arm: click a + slot</button><button onclick="devArm(0)">Disarm</button><br>
-<button onclick="devTop()">Next draw = this</button><button onclick="G.deck=shuf(G.deck);sync()">Shuffle deck</button></details>
+<button onclick="devFill()">Fill 50×50 with 4-way</button><br><button onclick="devTop()">Next draw = this</button><button onclick="G.deck=shuf(G.deck);sync()">Shuffle deck</button></details>
 <details open><summary>Resources</summary>Amount <input type=number id=dvn value=1 style="width:64px"><br>
 <button onclick="devRes('hp')">+Health</button><button onclick="devRes('ammo')">+Ammo</button><button onclick="devRes('move')">+Movement</button><button onclick="devRes('kills')">+Kills</button></details>
 <details><summary>Zombies &amp; map tools</summary><button onclick="devZ('me')">Spawn N on me</button><button onclick="devZ('rand')">Spawn N random</button><button onclick="devZ('clear')">Clear all</button><br>
