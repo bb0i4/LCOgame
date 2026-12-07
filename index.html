@@ -10,58 +10,68 @@ MULTIPLAYER SETUP (solo works with no setup)
 4. Upload this file as index.html to a GitHub repo -> Settings -> Pages.
 -->
 <style>
-*{box-sizing:border-box;border-radius:0!important}
-:root{--bone:#ddd5c0;--rust:#c8642a;--blood:#b3261e;--amb:#d9a42b}
-body{margin:0;background:#151513 var(--bg);color:var(--bone);font:15px/1.4 'Courier New',monospace}
-h1{font:900 clamp(30px,6vw,54px) Impact,'Arial Black',sans-serif;letter-spacing:3px;margin:0;color:var(--rust);text-transform:uppercase;text-shadow:3px 3px 0 #000}
-h1 span{color:var(--bone)}h3{margin:6px 0;color:var(--amb);text-transform:uppercase;font-size:13px;letter-spacing:2px}
-.wrap{max-width:620px;margin:0 auto;padding:26px 16px}
-.card,.side{background:#2a2926 var(--pn);border:3px solid #0d0d0c;box-shadow:inset 0 0 0 2px #4a463e}.card{padding:14px;margin:12px 0}
-.hz{height:10px;background:repeating-linear-gradient(-45deg,var(--amb) 0 14px,#0d0d0c 14px 28px);margin:10px 0}
-button,input,select{font:inherit;border:2px solid #0d0d0c;background:#1b1a18;color:var(--bone);padding:8px 12px}
-input[type=number]{width:70px}
-button{cursor:pointer;background:#6b3a1f var(--rs);font-weight:900;text-transform:uppercase;letter-spacing:1px;box-shadow:inset 0 0 0 2px #0005,3px 3px 0 #000;margin:4px 4px 4px 0}
-button:active{transform:translate(2px,2px);box-shadow:none}button.g{background:#3a3832 var(--pn)}button.go{background:#8a6a14 var(--rs);color:#fff3c0}
+*{box-sizing:border-box}
+:root{--bone:#d9d6ca;--dim:#8d8b80;--ink:#161714;--p1:#1f211d;--p2:#272a25;--line:#3a3d36;--red:#a5382e;--red2:#8a2d25;--amb:#c9a13e;--blood:#9c2b22}
+body{margin:0;background:var(--ink);color:var(--bone);font:15px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+h1{font:700 clamp(28px,5vw,40px)/1.1 Georgia,'Times New Roman',serif;margin:0 0 4px;color:var(--bone);letter-spacing:.2px}
+h1 span{color:#b9574b}h3{margin:0 0 8px;color:var(--bone);font:600 14px system-ui,sans-serif;letter-spacing:.2px}
+.wrap{max-width:600px;margin:0 auto;padding:34px 16px}
+.card,.side{background:var(--p1);border:1px solid var(--line)}.card{padding:14px 16px;margin:12px 0;border-radius:4px}
+.hz{display:none}
+button,input,select{font:inherit;border:1px solid var(--line);background:#151613;color:var(--bone);padding:7px 11px;border-radius:3px}
+input:focus,select:focus,button:focus-visible{outline:2px solid #5d6a55;outline-offset:1px}
+input[type=number]{width:66px}input[type=checkbox],input[type=radio]{padding:0;accent-color:#8a2d25}
+input[type=color]{width:44px;height:34px;padding:2px;cursor:pointer}
+button{cursor:pointer;background:#33352f;border-color:#4a4d44;font-weight:500;margin:4px 6px 4px 0;transition:background .12s}
+button:hover:not(:disabled){background:#3d4039}button:active:not(:disabled){background:#2a2c27}
+button.g{background:#1d1f1b;border-color:var(--line)}button.g:hover:not(:disabled){background:#272a25}
+button.go{background:var(--red);border-color:#c0473c;color:#fff}button.go:hover:not(:disabled){background:#b84034}
 button:disabled{opacity:.4;cursor:not-allowed}
 input[type=text]{width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.code{font:900 40px Impact,monospace;letter-spacing:10px;color:var(--amb)}small,.mut{color:#9a9482}.w{color:var(--amb)}
+.code{font:600 38px ui-monospace,Menlo,Consolas,monospace;letter-spacing:8px;color:var(--bone)}small,.mut{color:var(--dim)}.w{color:var(--amb)}
+summary{cursor:pointer;font-weight:600}label{display:inline-block;margin:2px 0}
 #game{position:relative;display:grid;grid-template-columns:1fr 310px;height:100vh}
-#map{overflow:auto;background:#101010 var(--bg);cursor:grab;touch-action:pan-x pan-y}
+#map{overflow:auto;background:#0f100e;cursor:grab;touch-action:pan-x pan-y}
 #grid{display:grid;width:max-content;margin:auto;padding:60px}
 .tl{width:calc(var(--z)*3);height:calc(var(--z)*3);background-size:100% 100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
-.gh{display:flex;border:3px dashed var(--amb);align-items:center;justify-content:center;color:var(--amb);font-size:34px;cursor:pointer;background-color:#d9a42b18}.gh.on{border-style:solid}
-.c{position:relative}.c.rc{background:#d9a42b55;outline:2px solid var(--amb);outline-offset:-2px;cursor:pointer}
-.zb{position:absolute;inset:30% 6% 6% 30%;z-index:1;background:#6e1812;border:2px solid #000;color:#fff;font-size:calc(var(--z)*.4);font-family:Impact,sans-serif;display:flex;align-items:center;justify-content:center;font-style:normal;box-shadow:0 0 0 2px #b3261e}
-.pp{z-index:3;position:absolute;bottom:2px;width:46%;height:46%;border:2px solid #000;color:#000;font-size:calc(var(--z)*.3);font-weight:900;display:flex;align-items:center;justify-content:center}
-.side{padding:12px;overflow:auto;border-width:0 0 0 3px}
-.pc{border:2px solid #0d0d0c;background:#0003;padding:6px 8px;margin:6px 0;font-size:13px}.pc.on{border-color:var(--amb)}.pc.dead{opacity:.4;text-decoration:line-through}
-.die{display:inline-flex;width:54px;height:54px;border:3px solid var(--bone);background:#111;font:900 34px Impact;align-items:center;justify-content:center;color:var(--amb);vertical-align:middle;margin-right:8px}
-#log{font-size:12px;color:#a9a390;max-height:170px;overflow:auto;border-top:2px solid #0d0d0c;margin-top:8px;padding-top:6px}
-.ov{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:9}.ov>div{background:#2a2926 var(--pn);border:4px solid var(--amb);padding:28px;text-align:center}
-#msg{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--blood);color:#fff;padding:6px 14px;z-index:20;border:2px solid #000}
-.zm{position:absolute;left:12px;top:12px;z-index:6}.it{position:absolute;left:5%;top:5%;width:40%;height:40%;z-index:2;text-decoration:none}.it svg{width:100%;height:100%;display:block}.zm button{width:40px;padding:6px 0;margin:0 0 4px;display:block;font-size:20px}
-#dev{position:fixed;left:12px;bottom:12px;width:350px;max-width:calc(100vw - 24px);max-height:72vh;overflow:auto;z-index:15;background:#1c1b19 var(--pn);border:3px solid var(--amb);font-size:12px;display:none}
-#dev .dh{display:flex;justify-content:space-between;align-items:center;background:var(--amb);color:#000;padding:2px 6px;position:sticky;top:0}#dev .db{padding:6px}#dev.min .db{display:none}
+.gh{display:flex;border:2px dashed #b99a45;align-items:center;justify-content:center;color:#b99a45;font-size:30px;cursor:pointer;background-color:#c9a13e14}.gh.on{border-style:solid}
+.c{position:relative}.c.rc{background:#c9a13e44;outline:1px solid #d3b152;outline-offset:-1px;cursor:pointer}
+.zb{position:absolute;inset:30% 6% 6% 30%;z-index:1;background:#5c1a15;border:1px solid #000;color:#f3e9e6;font-size:calc(var(--z)*.36);font-weight:700;display:flex;align-items:center;justify-content:center;font-style:normal;border-radius:3px}
+.zs{position:absolute;right:2%;bottom:2%;width:66%;height:66%;z-index:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;pointer-events:none}
+.zs svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 1px #000a)}.zs.n1{grid-template-columns:1fr;grid-template-rows:1fr;width:60%;height:60%}
+.zx{position:absolute;right:0;top:-6%;z-index:2;background:#5c1a15;color:#f3e9e6;font:700 calc(var(--z)*.26)/1 system-ui,sans-serif;padding:1px 3px;border-radius:3px;font-style:normal;border:1px solid #000}
+.pp{z-index:3;position:absolute;bottom:3px;width:42%;height:42%;border:2px solid #0b0c0a;border-radius:50%!important;box-shadow:0 1px 3px #000c,inset 0 0 0 1px #ffffff40;font-size:calc(var(--z)*.28);font-weight:700;display:flex;align-items:center;justify-content:center}
+.side{padding:14px;overflow:auto;border-width:0 0 0 1px}
+.pc{border:1px solid var(--line);background:#00000026;padding:6px 9px;margin:6px 0;font-size:13px;border-radius:3px}.pc.on{border-color:var(--amb)}.pc.dead{opacity:.4;text-decoration:line-through}
+.die{display:inline-flex;width:50px;height:50px;border:2px solid var(--bone);background:#111;font:700 30px Georgia,serif;align-items:center;justify-content:center;color:var(--bone);vertical-align:middle;margin-right:8px;border-radius:6px}
+#log{font-size:12px;color:#a09e92;max-height:170px;overflow:auto;border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.ov{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9}.ov>div{background:var(--p1);border:1px solid #55584d;padding:26px;text-align:center;border-radius:6px}
+#msg{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#3a1612;color:#f3e1dd;padding:7px 16px;z-index:20;border:1px solid #7a2c24;border-radius:4px}
+.zm{position:absolute;left:12px;top:12px;z-index:6}.it{position:absolute;left:5%;top:5%;width:40%;height:40%;z-index:2;text-decoration:none}.it svg{width:100%;height:100%;display:block}.zm button{width:38px;padding:6px 0;margin:0 0 4px;display:block;font-size:18px}
+#dev{position:fixed;left:12px;bottom:12px;width:350px;max-width:calc(100vw - 24px);max-height:72vh;overflow:auto;z-index:15;background:#1a1b18;border:1px solid #6b6a55;font-size:12px;display:none;border-radius:4px}
+#dev .dh{display:flex;justify-content:space-between;align-items:center;background:#34362f;color:var(--bone);padding:3px 8px;position:sticky;top:0}#dev .db{padding:6px}#dev.min .db{display:none}
 #dev button{padding:3px 8px;font-size:11px;margin:2px}#dev .dh button{padding:0 8px}#dev summary{cursor:pointer;color:var(--amb);margin:4px 0}#dev select,#dev input{padding:3px;font-size:12px}
-#dvi{margin:0 0 6px;font-size:11px;white-space:pre-wrap;color:#9fd08a}#dvc{height:130px;overflow:auto;background:#000a;padding:4px;white-space:pre-wrap;font-size:11px}#dvin{width:100%}.c.dt{cursor:crosshair;outline:1px dashed #d9a42b88;outline-offset:-1px}
-#chat{position:fixed;z-index:14;width:300px;max-width:calc(100vw - 24px);display:none;flex-direction:column;background:#1c1b19 var(--pn);border:3px solid #0d0d0c;box-shadow:inset 0 0 0 2px #4a463e;font-size:13px}
+#dvi{margin:0 0 6px;font-size:11px;white-space:pre-wrap;color:#9fd08a}#dvc{height:130px;overflow:auto;background:#000a;padding:4px;white-space:pre-wrap;font-size:11px}#dvin{width:100%}.c.dt{cursor:crosshair;outline:1px dashed #c9a13e88;outline-offset:-1px}
+#chat{position:fixed;z-index:14;width:300px;max-width:calc(100vw - 24px);display:none;flex-direction:column;background:var(--p1);border:1px solid #4a4d44;font-size:13px;border-radius:4px}
 #chat.lobby{right:12px;bottom:12px}#chat.ingame{left:12px;bottom:12px;width:270px}
-#chat .ch{display:flex;justify-content:space-between;gap:8px;background:var(--amb);color:#000;padding:3px 8px;cursor:pointer;letter-spacing:1px;user-select:none}
+#chat .ch{display:flex;justify-content:space-between;gap:8px;background:#34362f;color:var(--bone);padding:4px 9px;cursor:pointer;user-select:none}
 #chat.min .cb{display:none}#ctabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:#0003}
-#ctabs button{padding:2px 6px;font-size:11px;margin:0;box-shadow:none}#ctabs button.on{background:var(--amb);color:#000}
+#ctabs button{padding:2px 6px;font-size:11px;margin:0}#ctabs button.on{background:#55584d;color:#fff}
 #cmsg{height:200px;overflow:auto;padding:5px;word-break:break-word}#chat.ingame #cmsg{height:140px}
-#cmsg .m{margin:2px 0}#cmsg .dm{color:#d3b5ee}#cmsg small{color:#8a8470}
+#cmsg .m{margin:2px 0}#cmsg .dm{color:#c9b2e0}#cmsg small{color:#7f7d72}
 .cr{display:flex}.cr input{flex:1;min-width:0}.cr button{margin:0}
-.bd{background:var(--blood);color:#fff;padding:0 5px;margin-left:4px;font-size:11px;font-style:normal}
-.tm{font:900 24px Impact,sans-serif;color:var(--amb);letter-spacing:2px;margin:4px 0}.tm.lo{color:#ff5a4a}
-button.rd{background:#8c1d18 var(--rd);color:#fff}
-.stamp{position:fixed;left:8px;bottom:6px;font-size:11px;color:#7d7766;pointer-events:none;letter-spacing:.5px}
-.how{font-size:14px;line-height:1.45}.how h4{color:var(--amb);margin:12px 0 3px;text-transform:uppercase;letter-spacing:1px;font-size:12px}.how p{margin:3px 0}.how ol,.how ul{margin:3px 0;padding-left:20px}.how li{margin:3px 0}
-.c.tg{outline:3px solid #ff5a4a;outline-offset:-3px;background:#ff5a4a44;cursor:crosshair}
-.c.zp{outline:1px dashed #ff5a4a88;outline-offset:-1px;cursor:crosshair}
-.pp.mv{animation:hop .16s ease-out}@keyframes hop{50%{transform:translateY(-35%) scale(1.15)}}
-#lootov{background:#000b}#lootov>div{min-width:min(92vw,520px);max-width:94vw}.lg{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0}.lg button{width:148px;min-height:96px;margin:0;font-size:13px}.lg small{text-transform:none;letter-spacing:0;font-weight:400;display:block;margin-top:4px}
-.pc.ev{opacity:.75}.tm2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tm2>div{border:2px solid #0d0d0c;padding:6px;background:#0003}
+.bd{background:var(--blood);color:#fff;padding:0 5px;margin-left:4px;font-size:11px;font-style:normal;border-radius:8px}
+.tm{font:600 22px ui-monospace,Menlo,Consolas,monospace;color:var(--amb);margin:4px 0}.tm.lo{color:#ff6b5a}
+button.rd{background:#7a2620;border-color:#a23a31;color:#fff}button.rd:hover:not(:disabled){background:#8f2d26}
+.stamp{position:fixed;left:10px;bottom:7px;font-size:11px;color:#6f6d63;pointer-events:none}
+.how{font-size:14px;line-height:1.5}.how h4{color:var(--bone);margin:14px 0 3px;font-size:14px}.how p{margin:3px 0}.how ol,.how ul{margin:3px 0;padding-left:20px}.how li{margin:3px 0}
+.c.tg{outline:2px solid #e0584a;outline-offset:-2px;background:#e0584a40;cursor:crosshair}
+.c.zp{outline:1px dashed #e0584a88;outline-offset:-1px;cursor:crosshair}
+.pp.mv{animation:hop .16s ease-out}@keyframes hop{50%{transform:translateY(-35%) scale(1.12)}}
+#lootov{background:#000b}#lootov>div{min-width:min(92vw,520px);max-width:94vw}.lg{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0}.lg button{width:148px;min-height:96px;margin:0;font-size:13px}.lg small{display:block;margin-top:4px}
+.pc.ev{opacity:.75}.tm2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tm2>div{border:1px solid var(--line);padding:6px;background:#0003;border-radius:3px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #000a;vertical-align:-1px;margin-right:4px}
+.cp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cp input[type=text]{width:230px;max-width:100%}
 @media(max-width:760px){#game{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -86,11 +96,7 @@ const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h
 const spk=(x,px,py,w,h,n,cols,r)=>{for(let i=0;i<n;i++){x.fillStyle=cols[(r()*cols.length)|0];x.fillRect(px+r()*w,py+r()*h,1+r()*2,1+r()*2)}};
 const crk=(x,w,h,n,r,col)=>{x.strokeStyle=col;x.lineWidth=1;for(let i=0;i<n;i++){x.beginPath();let a=r()*w,b=r()*h;x.moveTo(a,b);for(let j=0;j<6;j++){a+=(r()-.5)*26;b+=(r()-.5)*26;x.lineTo(a,b)}x.stroke()}};
 const tex=(w,h,base,cols,n,seed)=>{const r=rng(seed);return'url('+mk(w,h,x=>{x.fillStyle=base;x.fillRect(0,0,w,h);spk(x,0,0,w,h,n,cols,r);crk(x,w,h,6,r,'#0007')}).toDataURL('image/jpeg',.8)+')'};
-(()=>{const s=document.documentElement.style;
- s.setProperty('--bg',tex(256,256,'#1a1a19',['#242422','#121211','#2c2b28'],3500,1));
- s.setProperty('--pn',tex(256,256,'#2d2b27',['#37352f','#23211e','#403d36'],3500,2));
- s.setProperty('--rd',tex(128,128,'#8c1d18',['#a82a22','#6a120e','#b83a2e','#4a0c09'],2500,4));
- s.setProperty('--rs',tex(128,128,'#6b3a1f',['#8a4b22','#4d2812','#a35c2a','#35190b'],2500,3))})();
+
 
 /* ---------- tile model & art ---------- */
 function cells(o,p){const g=[[0,0,0],[0,0,0],[0,0,0]];if(p==='G')return g;if(o.includes('1'))g[1][1]=1;
@@ -139,7 +145,7 @@ function biomeAt(tx,ty){const c=G&&G.cfg;if(!c||!c.biomes)return'c';const s=G.se
  if(b==='f')for(let a=-2;a<=2&&b==='f';a++)for(let e=-2;e<=2;e++){const r=rw(tx+a,ty+e);if(r==='c'||(r==='s'&&Math.abs(a)<=1&&Math.abs(e)<=1)){b='e';break}}
  return BF[k]=b}
 const bmCtx=(tx,ty)=>({b:biomeAt(tx,ty),n:[[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>biomeAt(tx+a,ty+b)),d:[[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>biomeAt(tx+a,ty+b))});
-const biomeP=(p,b)=>!p||!'HAM'.includes(p)?p:b==='w'?'L':b==='f'?'F':b==='e'?'':p;
+const biomeP=(p,b)=>!p||!'HAM'.includes(p)?p:b==='w'?'L':b==='f'?'F':b==='e'?(p==='H'?'C':''):p;
 function mkTile(d,o,tx,ty){const t={id:d.id,o,p:d.p};if(G.cfg.biomes){t.bm=biomeAt(tx,ty);t.p=biomeP(t.p,t.bm)}return t}
 const isHouse=(id,cx,cy)=>(hs(id+'h'+cx+cy)>>>0)%100<80;
 /* art helpers */
@@ -191,6 +197,16 @@ function lodgeStrip(x,r){x.fillStyle='#31462a';x.fillRect(3,3,234,74);spk(x,3,3,
  x.fillStyle='#7a5a32';x.fillRect(96,60,40,10);x.fillStyle='#5a4020';x.fillRect(104,62,24,8);
  for(let i=0;i<6;i++){x.fillStyle=i%2?'#7a5028':'#8f6030';x.beginPath();x.arc(30+(i%3)*9,26+((i/3)|0)*9,5,0,7);x.fill();x.strokeStyle='#4a2f14';x.lineWidth=1;x.stroke()}
  x.fillStyle='#ffd27a';x.beginPath();x.arc(84,64,2.5,0,7);x.fill();x.beginPath();x.arc(148,64,2.5,0,7);x.fill()}
+function clinicStrip(x,r){x.fillStyle='#55793a';x.fillRect(3,3,234,74);spk(x,3,3,234,74,500,['#648a43','#44652d','#6f9549'],r);
+ x.fillStyle='#8d8a7c';x.fillRect(14,44,212,28);spk(x,14,44,212,28,260,['#a19e90','#77746a'],r);
+ x.strokeStyle='#ffffffbb';x.lineWidth=2;for(let i=0;i<5;i++){x.beginPath();x.moveTo(34+i*40,48);x.lineTo(34+i*40,68);x.stroke()}
+ x.fillStyle='#0006';x.fillRect(46,16,126,34);x.fillStyle='#ece8dc';x.fillRect(42,12,126,34);x.fillStyle='#6f9a8a';x.fillRect(42,12,126,10);
+ x.fillStyle='#00000030';x.fillRect(42,22,126,2);for(let i=0;i<5;i++){x.fillStyle='#7fb6cf';x.fillRect(52+i*22,28,14,10);x.strokeStyle='#0004';x.lineWidth=1;x.strokeRect(52+i*22,28,14,10)}
+ x.fillStyle='#b3261e';x.fillRect(102,13,6,8);x.fillRect(99,16,12,2);
+ x.fillStyle='#4a6f60';x.fillRect(100,34,22,12);
+ x.fillStyle='#e8e2cf';x.fillRect(184,16,6,34);x.fillRect(176,24,22,18);x.fillStyle='#b3261e';x.fillRect(184,27,6,12);x.fillRect(181,30,12,6);
+ [[14,16],[226,20],[200,64],[18,60]].forEach(([a,b])=>{x.fillStyle='#0005';x.beginPath();x.arc(a+2,b+3,9,0,7);x.fill();x.fillStyle='#3a6a2c';x.beginPath();x.arc(a,b,9,0,7);x.fill();x.fillStyle='#4a8438';x.beginPath();x.arc(a-2,b-2,5,0,7);x.fill()});
+ x.strokeStyle='#e8e2cf';x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.moveTo(30,6);x.lineTo(210,6);x.stroke();x.setLineDash([])}
 function farmStrip(x,r){x.fillStyle='#8a7650';x.fillRect(3,3,234,74);spk(x,3,3,234,74,500,['#9a8660','#6e5c3c','#a8946a'],r);
  x.fillStyle='#6a8a3a';x.fillRect(3,60,234,17);spk(x,3,60,234,17,120,['#7ba048','#587a2c'],r);
  x.strokeStyle='#e0d8b8';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(6,56);x.lineTo(234,56);x.stroke();x.setLineDash([]);
@@ -221,7 +237,7 @@ function edgeFx(x,bx,g,o,r){const S=240,C=80,W=72,b=bx.b,roads=[];g.forEach((row
  for(let j=0;j<4;j++){const nb=bx.d[j];if(nb===b||bx.n[j]!==b||bx.n[(j+1)%4]!==b)continue;const cx=j===0||j===1?S:0,cy=j===1||j===2?S:0,M=mixc(PAL[b].g,PAL[nb].g);
   x.save();clipNoRoad();const gr=x.createRadialGradient(cx,cy,0,cx,cy,W);gr.addColorStop(0,M+'c0');gr.addColorStop(1,M+'00');x.fillStyle=gr;x.fillRect(0,0,S,S);x.restore();
   for(let k=0;k<5;k++){const a=r()*Math.PI/2,dd=Math.pow(r(),1.4)*W*.85,px=cx+(cx?-1:1)*Math.abs(Math.cos(a))*dd,py=cy+(cy?-1:1)*Math.abs(Math.sin(a))*dd,ccx=Math.min(2,Math.floor(px/C)),ccy=Math.min(2,Math.floor(py/C));if(g[ccy][ccx]!==0)continue;PROP[nb](px,py,.8)}}}
-function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:bmCtx(tx,ty),p=t.p,B=p==='G'?'f':bx?bx.b:(p==='L'?'w':p==='F'?'f':'c'),key=t.id+o+(p||'')+(bx?bx.b+bx.n.join('')+bx.d.map((v,j)=>v!==bx.b&&bx.n[j]===bx.b&&bx.n[(j+1)%4]===bx.b?v:'-').join(''):B);if(IC[key])return IC[key];
+function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:bmCtx(tx,ty),p=t.p,B=p==='G'?'f':p==='C'?'e':bx?bx.b:(p==='L'?'w':p==='F'?'f':'c'),key=t.id+o+(p||'')+(bx?bx.b+bx.n.join('')+bx.d.map((v,j)=>v!==bx.b&&bx.n[j]===bx.b&&bx.n[(j+1)%4]===bx.b?v:'-').join(''):B);if(IC[key])return IC[key];
  const g=cells(o,p),r=rng(hs(t.id)),S=240,C=80,pd=p&&p!=='S'&&p!=='X'&&p!=='G'?(o.indexOf('1')+2)%4:-1;if(p==='X')return IC[key]=helipadImg(r);
  const inS=(cx,cy)=>pd===0?cy===0:pd===1?cx===2:pd===2?cy===2:pd===3?cx===0:false,urb=B==='c'||B==='s';
  return IC[key]=mk(S,S,x=>{
@@ -240,7 +256,7 @@ function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:
   g.forEach((row,cy)=>row.forEach((v,cx)=>{if(v===1&&urb&&r()<.3){x.save();x.translate(cx*C+20+r()*40,cy*C+20+r()*40);x.rotate(r()*6);x.fillStyle=['#6b2a24','#2f4a3a','#5a5a5e','#6a5a2a'][rnd(4)];x.fillRect(-14,-8,28,16);x.fillStyle='#111';x.fillRect(-6,-6,12,12);x.restore()}
    if(v===1&&r()<(urb?.25:.12)){x.fillStyle='#4a0f0e';for(let i=0;i<4;i++){x.beginPath();x.arc(cx*C+10+r()*60,cy*C+10+r()*60,3+r()*7,0,7);x.fill()}}}));
   if(pd>=0){x.save();x.translate(S/2,S/2);x.rotate(pd*Math.PI/2);x.translate(-S/2,-S/2);
-   if(p==='L')lodgeStrip(x,r);else if(p==='F')farmStrip(x,r);else{
+   if(p==='L')lodgeStrip(x,r);else if(p==='F')farmStrip(x,r);else if(p==='C')clinicStrip(x,r);else{
    x.fillStyle={H:'#6a7270',A:'#4c5640',M:'#5e4435',X:'#45433e'}[p];x.fillRect(3,3,S-6,C-6);spk(x,3,3,S-6,C-6,500,['#0004','#fff2'],r);
    if(p!=='X'){x.strokeStyle='#1d1b18';x.lineWidth=5;x.strokeRect(3,3,S-6,C-6);x.fillStyle='#0004';for(let i=0;i<4;i++)x.fillRect(14+i*56,14,34,18);x.fillStyle='#111';x.fillRect(S/2-16,C-9,32,8)}}
    x.restore();const[cx,cy]=SQ[pd],X=cx*C+40,Y=cy*C+40;x.lineWidth=4;
@@ -248,6 +264,7 @@ function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:
    if(p==='A'){x.strokeStyle='#d9a42b';x.beginPath();x.arc(X,Y,20,0,7);x.moveTo(X-28,Y);x.lineTo(X+28,Y);x.moveTo(X,Y-28);x.lineTo(X,Y+28);x.stroke()}
    if(p==='M'){x.fillStyle='#d8c9a8';x.beginPath();x.moveTo(X-26,Y);x.lineTo(X,Y-24);x.lineTo(X+26,Y);x.fill();x.fillRect(X-18,Y,36,22);x.fillStyle='#3b2a20';x.fillRect(X-5,Y+8,10,14)}
    if(p==='L'){x.fillStyle='#e6dcc0';x.beginPath();x.moveTo(X-22,Y+4);x.lineTo(X,Y-20);x.lineTo(X+22,Y+4);x.closePath();x.fill();x.fillStyle='#8a5a30';x.fillRect(X-16,Y+4,32,18);x.fillStyle='#3b2410';x.fillRect(X-4,Y+10,8,12);x.strokeStyle='#2f4a24';x.lineWidth=3;x.beginPath();x.moveTo(X-30,Y+26);x.lineTo(X-22,Y+8);x.lineTo(X-14,Y+26);x.stroke()}
+   if(p==='C'){x.fillStyle='#ece8dc';x.fillRect(X-22,Y-14,44,34);x.fillStyle='#6f9a8a';x.fillRect(X-24,Y-18,48,8);x.fillStyle='#b3261e';x.fillRect(X-14,Y-2,28,10);x.fillRect(X-5,Y-10,10,26)}
    if(p==='F'){x.fillStyle='#a8402e';x.beginPath();x.moveTo(X-22,Y-2);x.lineTo(X-16,Y-20);x.lineTo(X+16,Y-20);x.lineTo(X+22,Y-2);x.lineTo(X+22,Y+22);x.lineTo(X-22,Y+22);x.closePath();x.fill();x.strokeStyle='#f0e6d0';x.lineWidth=3;x.strokeRect(X-13,Y-2,26,22);x.beginPath();x.moveTo(X-13,Y-2);x.lineTo(X+13,Y+20);x.moveTo(X+13,Y-2);x.lineTo(X-13,Y+20);x.stroke()}
    if(p==='X'){x.strokeStyle='#d9a42b';x.beginPath();x.arc(X,Y,30,0,7);x.stroke();x.fillStyle='#d9a42b';x.font='900 38px Impact';x.textAlign='center';x.fillText('H',X,Y+14)}}
   if(p==='S'){x.save();x.translate(120,120);x.rotate(.5);x.fillStyle='#000a';x.fillRect(-40,-14,86,44);x.fillStyle='#4b5535';x.fillRect(-42,-20,60,40);x.fillStyle='#39422a';x.fillRect(18,-18,28,36);x.fillStyle='#222';for(let i=0;i<3;i++){x.beginPath();x.arc(-32+i*20,-22,7,0,7);x.fill();x.beginPath();x.arc(-32+i*20,22,7,0,7);x.fill()}x.fillStyle='#d8d0b0';x.font='900 20px Impact';x.fillText('★',-24,6);x.strokeStyle='#d9a42b';x.lineWidth=3;x.strokeRect(-42,-20,88,40);x.restore()}
@@ -256,7 +273,7 @@ function img(t,o,tx,ty){const bx=tx===undefined||!G||!G.cfg||!G.cfg.biomes?null:
   else{x.strokeStyle='#000a';x.lineWidth=3;x.strokeRect(0,0,S,S)}}).toDataURL('image/jpeg',.85)}
 
 /* ---------- engine ---------- */
-const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus',L:'Lodge',F:'Farmhouse',G:'Farmland field'},CARDS={sprint:['Sprint','+2 movement'],med:['Field Medic','Heal 1–2 life'],ammo:['Supply Drop','+2 bullets'],molo:['Molotov','Kill all zombies where you stand'],luck:['Lucky Charm','Free re-roll in combat'],flare:['Flare','Zombies skip their next move'],machete:['Machete','+1 to attack rolls for your next 2 fights'],turbo:['Supercharge','RARE: all your rolls this move use a d12 (1–12)'],
+const NAMES={H:'Hospital',A:'Armory',M:'Mansion',X:'Helipad',S:'Military Surplus',L:'Lodge',F:'Farmhouse',C:'Medical clinic',G:'Farmland field'},CARDS={sprint:['Sprint','+2 movement'],med:['Field Medic','Heal 1–2 life'],ammo:['Supply Drop','+2 bullets'],molo:['Molotov','Kill all zombies where you stand'],luck:['Lucky Charm','Free re-roll in combat'],flare:['Flare','Zombies skip their next move'],machete:['Machete','+1 to attack rolls for your next 2 fights'],turbo:['Supercharge','RARE: all your rolls this move use a d12 (1–12)'],
  zmaster:['Zombie Master','VS: place 5 zombies on any squares not occupied by a survivor'],distract:['Distraction','VS: pick a survivor — they cannot attack zombies on their next move'],miscalc:['Miscalculation','VS: pick a building — the zombies on it are doubled'],lotsammo:['Lots of Ammo','VS: use before looting an Armory: +3 bullets and loot 2 items (Surplus truck: +1 bullet)']};
 const VSC=['zmaster','distract','miscalc','lotsammo'];
 const rc=vs=>{if(Math.random()<1/30)return'turbo';const k=Object.keys(CARDS).filter(c=>c!=='turbo'&&(vs||!VSC.includes(c)));return k[rnd(k.length)]},spd=h=>h>=6?3:h>=3?2:1;
@@ -269,7 +286,7 @@ function mkDeck(sur,bio){const B={'4':'1111','3':'1110','s':'1010','c':'1100','d
  [['4',7],['3',11],['s',10],['c',8]].forEach(([k,c])=>{for(let i=0;i<c;i++)d.push({id:'t'+n++,b:B[k],p:k==='s'&&Math.random()<1/sur?'S':''})});
  'HHHHHHAAAAAMMMMM'.split('').forEach(p=>d.push({id:'t'+n++,b:B.d,p}));if(bio)for(let i=0;i<5;i++)d.push({id:'t'+n++,b:'1111',p:'G'});shuf(d);d.splice(19+rnd(20),0,{id:'t'+n++,b:'1111',p:'X'});return d}
 function newGame(pl,c){return{T:{"0,0":{id:'s0',o:'1111',p:''}},Z:{},L:{},seed:rnd(2e9)+1,hp:{},hu:{},deck:mkDeck(c.sur,c.biomes),cfg:c,mode:c.mode||'solo',team:c.team||'all',cards:c.cards,goal:c.goal,
- P:pl.map((p,i)=>({id:p.id,name:clean(p.name)||'Player',x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:COLS[i%6],tc:1,cd:c.cards?[rc(c.mode==='vs'),rc(c.mode==='vs')]:[],gear:[],tm:p.tm||0,ev:0})),
+ P:(()=>{const used=[];return pl.map((p,i)=>{let w=hexOk(p.col)?p.col.toLowerCase():'';if(!w||used.includes(w)){w=COLS.find(q=>!used.includes(q))||COLS[i%6]}used.push(w);p.c=w;return p})})().map((p,i)=>({id:p.id,name:clean(p.name)||'Player',x:1,y:1,hp:c.hp,ammo:c.ammo,k:0,ok:1,c:p.c,tc:1,cd:c.cards?[rc(c.mode==='vs'),rc(c.mode==='vs')]:[],gear:[],tm:p.tm||0,ev:0})),
  t:0,ph:'roll',mv:0,rv:null,lr:null,drawn:null,ex:0,dl:c.timer?now()+c.timer*1000:0,nz:0,rr:0,zs:0,zt:0,rd:1,win:null,log:['Town square. Find the helipad, reach '+c.goal+' kills, get out. The dead stir on turn '+c.zd+'.']}}
 function sync(){if(dvOn()){const p=G.P[0];if(dv.god)p.hp=Math.max(p.hp,9);if(dv.inf)p.ammo=Math.max(p.ammo,99)}if(room&&NET)db.ref('states/'+room).set(JSON.stringify(G));render()}
 const tkey=(x,y)=>K(Math.floor(x/3),Math.floor(y/3));
@@ -366,7 +383,7 @@ function animDiff(o,n){if(!o||!n||!o.P||!n.P||o.P.length!==n.P.length)return;
  for(let i=0;i<n.P.length;i++){const a=o.P[i],b=n.P[i];if(a.id===b.id&&b.id!==uid&&a.ok&&b.ok&&(a.x!==b.x||a.y!==b.y)){animMove(b.id,[a.x,a.y],[b.x,b.y]);break}}}
 /* targeted cards: Zombie Master / Distraction / Miscalculation */
 const legalZ=(x,y)=>wk(x,y)>=0&&!G.P.some(q=>q.ok&&q.x===x&&q.y===y);
-const canMis=k=>{const t=G.T[k];return !!(t&&t.p&&'HAMSLF'.includes(t.p)&&tileZ(k)>0)};
+const canMis=k=>{const t=G.T[k];return !!(t&&t.p&&'HAMSLFC'.includes(t.p)&&tileZ(k)>0)};
 const dropCard=c=>{const p=cur(),i=p.cd.indexOf(c);if(i>=0)p.cd.splice(i,1)};
 function zmFinish(q){const p=cur();dropCard('zmaster');log(p.name+' plays Zombie Master: '+q.n+' zombie'+(q.n>1?'s':'')+' appear.');sync()}
 function zmPlace(x,y){if(moved||!pend||pend.k!=='zm'||cur().id!==uid||!legalZ(x,y))return;const k=K(x,y);G.Z[k]=(G.Z[k]||0)+1;pend.n++;
@@ -395,18 +412,18 @@ function useCard(i){const p=cur();if(p.id!==uid||G.win||rolling||pend)return;con
 /* ---------- loot & gear ---------- */
 const GEAR={knife:['Knife','+1 to your next 2 combat rolls'],mg:['Machine gun','Kills up to 4 zombies on your square'],rifle:['Rifle','Kills up to 2 zombies on a square within 1 of you. You lose your movement'],grenade:['Grenade','Kills every zombie on one adjacent square'],
  medkit:['Medkit','+3 life, but you lose your movement'],inject:['Adrenaline injection','+4–5 movement on your NEXT move'],bandage:['Bandages','+1 life'],pills:['Pain pills','+2 life, costs 1 movement'],ammo3:['Ammo crate','+3 bullets now'],flare:['Flare','Holds the horde back: zombies do not move in the next zombie phase'],rations:['Rations','+2 life now']};
-const LOOT={A:['knife','mg','rifle','grenade'],H:['medkit','inject','bandage','pills'],S:['ammo3','rations','knife','grenade'],M:['rifle','medkit','flare','ammo3'],L:['medkit','bandage','pills','ammo3','rifle'],F:['ammo3','medkit','knife','rifle']},
+const LOOT={A:['knife','mg','rifle','grenade'],H:['medkit','inject','bandage','pills'],S:['ammo3','rations','knife','grenade'],M:['rifle','medkit','flare','ammo3'],L:['medkit','bandage','pills','ammo3','rifle'],F:['ammo3','medkit','knife','rifle'],C:['medkit','inject','bandage','pills']},
  LT={L:{c:['medkit','bandage','pills','ammo3'],r:'rifle',p:.2},F:{c:['ammo3','medkit','knife'],r:'rifle',p:.3}};
 function lootOffer(p){const z=LT[p];if(!z)return shuf(LOOT[p].slice()).slice(0,3);const o=shuf(z.c.slice()).slice(0,3);if(Math.random()<z.p)o[rnd(o.length)]=z.r;return o}
 let aim=null;
-const lootTile=t=>!!(t&&t.p&&'HASLFM'.includes(t.p));
+const lootTile=t=>!!(t&&t.p&&'HASLFMC'.includes(t.p));
 const tileZ=k=>{const[tx,ty]=k.split(',').map(Number);let n=0;for(let i=0;i<9;i++)n+=G.Z[K(tx*3+i%3,ty*3+((i/3)|0))]||0;return n};
 const heal=(p,n)=>{p.hp=Math.min(G.cfg.hp+3,p.hp+n)};
 function loseMove(p){if(G.ph==='roll'){G.ph='move';G.mv=0}else if(G.mv<0)p.nomv=1;else G.mv=0}
 function killAt(p,k,n){const z=G.Z[k]||0,c=Math.min(n,z);if(c<=0)return 0;if(z-c<=0)delete G.Z[k];else G.Z[k]=z-c;p.k+=c;return c}
 function aimT(p,g){const o=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(g==='grenade'&&!dx&&!dy)continue;const x=p.x+dx,y=p.y+dy;if(G.Z[K(x,y)]>0&&wk(x,y)>=0)o.push([x,y])}return o}
 function lootOpen(){const p=cur(),[k,t]=tileAt(p);if(p.id!==uid||G.ph!=='move'||G.mv<1||G.loot||pend||aim||!lootTile(t)||t.lt||tileZ(k))return;
- G.loot={k,t:t.p,opts:lootOffer(t.p),max:p.lots&&t.p!=='H'?2:t.p==='H'&&G.mv>=2?2:1,n:0};sync()}
+ G.loot={k,t:t.p,opts:lootOffer(t.p),max:p.lots&&!'HC'.includes(t.p)?2:'HC'.includes(t.p)&&G.mv>=2?2:1,n:0};sync()}
 function lootPick(id){const p=cur(),L=G.loot;if(!L||p.id!==uid||G.mv<1||!L.opts.includes(id))return;const t=G.T[L.k];
  G.mv--;t.lt=1;L.n++;L.opts=L.opts.filter(x=>x!==id);
  if(id==='ammo3')p.ammo+=3;else if(id==='rations')heal(p,2);else(p.gear=p.gear||[]).push(id);
@@ -463,19 +480,19 @@ let lobQ=null;
 async function host(){if(!needNet())return;let c;const o=LO;
  try{for(let i=0;i<8;i++){c=code();if(!(await db.ref('rooms/'+c).once('value')).exists())break}
   await Promise.all([db.ref('states/'+c).remove(),db.ref('chats/'+c).remove()].map(p=>Promise.resolve(p).catch(()=>{})));
-  await db.ref('rooms/'+c).set({pub:o.pub?1:0,host:uid,hn:nm(),st:0,ts:Date.now(),cards:o.cards?1:0,goal:o.goal,hp:o.hp,am:o.ammo,zd:o.zd,sur:o.sur,tm:o.timer||0,ch:o.chat?1:0,bm:o.biomes===false?0:1,mode:o.mode||'vs',team:o.team||'all',pl:{[uid]:nm()}});enter(c)}
+  await db.ref('rooms/'+c).set({pub:o.pub?1:0,host:uid,hn:nm(),st:0,ts:Date.now(),cards:o.cards?1:0,goal:o.goal,hp:o.hp,am:o.ammo,zd:o.zd,sur:o.sur,tm:o.timer||0,ch:o.chat?1:0,bm:o.biomes===false?0:1,mode:o.mode||'vs',team:o.team||'all',pl:{[uid]:nm()},pc:myCol()?{[uid]:myCol()}:null});enter(c)}
  catch(e){toast('Could not create lobby: '+e.message)}}
 async function join(c){if(!needNet())return;c=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4)return toast('Enter the 4-letter room code');
  try{const r=(await db.ref('rooms/'+c).once('value')).val();if(!r)return toast('Room not found');
   if(r.st&&!Object.keys(r.pl||{}).includes(uid))return toast('Game already started');const cap=r.mode==='coop'&&r.team==='2v2'?4:6;
   const t=await db.ref('rooms/'+c+'/pl').transaction(pl=>{pl=pl||{};if(pl[uid])return pl;if(Object.keys(pl).length>=cap)return;
    const used=Object.values(pl).map(x=>String(x).toLowerCase()),b=nm();let nn=b,k=1;while(used.includes(nn.toLowerCase()))nn=b+' ('+(++k)+')';pl[uid]=nn;return pl});
-  if(!t.committed)return toast('Room full');enter(c)}catch(e){toast('Could not join: '+e.message)}}
+  if(!t.committed)return toast('Room full');if(myCol())try{db.ref('rooms/'+c+'/pc/'+uid).set(myCol())}catch(e){}enter(c)}catch(e){toast('Could not join: '+e.message)}}
 function enter(c){room=c;view='room';stopLobbies();
  db.ref('rooms/'+c).on('value',s=>{if(room!==c)return;R=s.val();if(!R&&view!=='menu'){leave(true);toast('Room closed')}else render()});
  db.ref('states/'+c).on('value',s=>{if(room!==c)return;if(s.val()){const o=G;G=JSON.parse(s.val());view='game';animDiff(o,G)}render()});render()}
 async function startMP(){if(!R||R.host!==uid)return;const mode=R.mode==='coop'?'coop':'vs',team=mode==='coop'&&R.team==='2v2'?'2v2':'all';
- let ids=Object.entries(R.pl).map(([id,n])=>({id,name:n,tm:0}));
+ let ids=Object.entries(R.pl).map(([id,n])=>({id,name:n,tm:0,col:(R.pc||{})[id]||''}));
  if(team==='2v2'){ids.forEach(q=>q.tm=teamOf(q.id));const A=shuf(ids.filter(q=>!q.tm)),B=shuf(ids.filter(q=>q.tm));if(A.length!==2||B.length!==2)return toast('2v2 needs exactly 2 survivors on each team');ids=[A[0],B[0],A[1],B[1]]}
  else ids=shuf(ids);
  G=newGame(ids,{cards:!!R.cards,goal:R.goal,hp:R.hp,ammo:R.am,zd:R.zd||3,sur:R.sur||30,timer:R.tm||0,biomes:R.bm!==0,mode,team});await db.ref('rooms/'+room+'/sk').remove();await db.ref('states/'+room).set(JSON.stringify(G));db.ref('rooms/'+room+'/st').set(1)}
@@ -490,7 +507,15 @@ function openLobbies(){if(!needNet())return;view='lobbies';stopLobbies();
  lobQ.on('value',s=>{const o=s.val()||{};
   L=Object.entries(o).filter(([c,r])=>r&&!r.st&&Date.now()-r.ts<72e5).map(([c,r])=>({c,hn:r.hn,n:Object.keys(r.pl||{}).length,g:r.goal,cd:r.cards,tm:r.tm,ch:r.ch,md:r.mode,tt:r.team}));if(view==='lobbies')render()});render()}
 const stopLobbies=()=>{if(lobQ){try{lobQ.off()}catch(e){}lobQ=null}};
-const solo=()=>{G=newGame([{id:uid,name:nm()}],{...opt});room=null;view='game';render()};
+const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||''),myCol=()=>hexOk(localStorage.pcol)?localStorage.pcol.toLowerCase():'';
+function parseCol(t){t=String(t||'').trim().toLowerCase();let m=t.match(/^#?([0-9a-f]{6})$/);if(m)return'#'+m[1];m=t.match(/^#?([0-9a-f])([0-9a-f])([0-9a-f])$/);if(m)return'#'+m[1]+m[1]+m[2]+m[2]+m[3]+m[3];
+ m=t.match(/^(?:rgb\()?\s*(\d{1,3})\s*[ ,;]\s*(\d{1,3})\s*[ ,;]\s*(\d{1,3})\s*\)?$/);if(m&&[m[1],m[2],m[3]].every(v=>+v<=255))return'#'+[m[1],m[2],m[3]].map(v=>(+v).toString(16).padStart(2,'0')).join('');return null}
+const inkOn=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return(r*299+g*587+b*114)/1000>150?'#0b0c0a':'#fff'};
+function setCol(v){const h=v===''?'':parseCol(v);if(v!==''&&!h){toast('Use a hex code like #c8642a or RGB like 200,100,42');return}if(h)localStorage.pcol=h;else delete localStorage.pcol;
+ if(room&&NET&&R&&!R.st)db.ref('rooms/'+room+'/pc/'+uid).set(h||null);render()}
+function colH(){const c=myCol(),sh=c||'#8fae5a',rgb=[1,3,5].map(i=>parseInt(sh.slice(i,i+2),16)).join(',');
+ return`<div class=cp><input type=color value="${sh}" onchange="setCol(this.value)" title="Pick a colour"><input type=text value="${c?c+'  ('+rgb+')':''}" placeholder="#c8642a or 200,100,42" onchange="setCol(this.value)" aria-label="Piece colour as hex or RGB"><span class=sw style="background:${sh};width:22px;height:22px"></span>${btn('Automatic',"setCol('')",'g',!c)}</div><small>${c?'Your piece uses this colour. If another player picked the same one, you get the next free colour.':'Automatic: you get the next free colour when the game starts.'}</small>`}
+const solo=()=>{G=newGame([{id:uid,name:nm(),col:myCol()}],{...opt});room=null;view='game';render()};
 
 /* ---------- rendering ---------- */
 const btn=(t,f,c='',dis)=>`<button class="${c}" ${dis?'disabled':''} onclick='${f}'>${t}</button>`;
@@ -501,8 +526,10 @@ function setH(mp){const o=mp?LO:opt,n=mp?'LO':'opt';return`<div class=row><span>
 <label><input type=checkbox ${o.biomes!==false?'checked':''} onchange="${n}.biomes=this.checked"> Biomes (city, suburbs, forest, farmland, open fields)</label><br><label><input type=checkbox ${o.cards?'checked':''} onchange="${n}.cards=this.checked"> Ability cards mode</label><br><small>Off = card-free variant. Map tiles are always drawn.</small>
 <div class=row><span>Move timer</span><select onchange="${n}.timer=+this.value">${TMS.map(([v,t])=>`<option value=${v} ${(o.timer||0)===v?'selected':''}>${t}</option>`).join('')}</select></div>
 ${mp?`<label><input type=checkbox ${LO.chat?'checked':''} onchange="LO.chat=this.checked"> In-game chat and private messages</label>`:''}`}
-const BUILD='10:25 AM 12/4/26';
+const BUILD='12:15 PM 12/4/26';
 const CHANGES=[
+ {v:'12/4/26 · 12:15 PM',t:['Open fields: a Hospital tile placed there becomes a Medical clinic. It has the same loot as a hospital (including 2 items for 2 moves) in a field-themed building.']},
+ {v:'12/4/26 · 11:45 AM',t:['UI changes']},
  {v:'12/4/26 · 10:25 AM',t:['Biomes: cities are smaller, and farmland never touches a city or suburb: a strip of open fields always lies between them. All five biomes are common enough to show up in nearly every game.','New tile: Big farmland, one whole tile of fields. Every square on it can be walked on. 5 are added to the deck when Biomes is on.','Movement: you can now cross onto the next tile from any square. You no longer need a road on both sides.','The start tile now looks like the other city tiles, with just a fountain in the middle.','Dev panel: new button to fill a 50x50 area with 4-way tiles (the start tile is left alone).']},
  {v:'12/4/26 · 10:45 AM',t:['Biome areas are now slightly larger on average (about a third bigger across).']},
  {v:'12/4/26 · 10:30 AM',t:['Suburbs: tiles now have only 1–2 zombies, and a zombie only bursts out of a house you passed while you are standing on that same tile (and much less often).','Lodge and Farmhouse no longer leave bullets lying on the ground. Bullets come only from looting them.','Mansions can now be looted: Rifle, Medkit, Flare or Bullets (you are offered 3 of the 4). New Flare gear: the horde does not move in the next zombie phase.']},
@@ -514,7 +541,7 @@ const CHANGES=[
  {v:'12/3/26 · 9:00 AM',t:['Game renamed to Zombie Apocalypse.','New Machete card: +1 to attack rolls for your next 2 fights.','New Adrenaline boost: if your move starts on a zombie\'s square, you get +1 to all combat rolls that move.','Solo now opens its own settings screen before the game starts, so the main menu is simpler.','Larger maps: 3-way and 4-way road tiles are a little more common.','Quit button is red so it is harder to hit by accident.','Simpler How to play guide, a Changelog, and an update stamp on the main menu.']},
  {v:'12/2/26',t:['A turn is now every survivor moving once. Zombies move once, after the last survivor has moved.','Re-rolling movement costs 1 bullet, but 2 bullets after your second re-roll in the same move.','Lobby creation screen with all game settings, a move timer, and optional in-game chat with private messages.','Duplicate names in a lobby get a number, like Bob (2).','Tiles can be placed anywhere on the edge of the map and you must place one every move.','Fixed: the map could seal itself shut and strand the helipad. Fixed the Back button in the lobby list.']},
  {v:'Earlier versions',t:['Online multiplayer with room codes and a public lobby list, plus an optional no-cards mode.','3×3 tiles, combat with life and bullets, Hospital / Armory / Mansion buildings, the Military Surplus truck, pickups, zombies that wake up and hunt, zoom, roll animation and a solo developer panel.']}];
-const howH=()=>`<div class=how><h4>Biomes</h4><p>With Biomes on, the map grows into different areas. <b>City</b> surrounds the town square. <b>Suburbs</b> have many zombies, and a house you walked past may rarely release one, but only while you stand on that tile. <b>Forest</b> has few zombies; its Lodge gives healing and some bullets (rifles are rare). <b>Farmland</b> has Farmhouses with bullets, medkits, knives and the odd rifle, plus big farmland tiles you can walk anywhere on; it never touches a city, only open fields do. <b>Open fields</b> are empty grassland.</p><h4>Your goal</h4><p>Find the helipad, defeat enough zombies (12 by default) and stand on the helipad to escape. The helipad is a big 4-way pad guarded by 9 zombies, and it only shows up after 20 tiles are on the map. If you run out of life, you are out.</p>
+const howH=()=>`<div class=how><h4>Biomes</h4><p>With Biomes on, the map grows into different areas. <b>City</b> surrounds the town square. <b>Suburbs</b> have many zombies, and a house you walked past may rarely release one, but only while you stand on that tile. <b>Forest</b> has few zombies; its Lodge gives healing and some bullets (rifles are rare). <b>Farmland</b> has Farmhouses with bullets, medkits, knives and the odd rifle, plus big farmland tiles you can walk anywhere on; it never touches a city, only open fields do. <b>Open fields</b> are empty grassland; a Hospital tile placed there becomes a Medical clinic with the same loot, and other buildings do not appear.</p><h4>Your goal</h4><p>Find the helipad, defeat enough zombies (12 by default) and stand on the helipad to escape. The helipad is a big 4-way pad guarded by 9 zombies, and it only shows up after 20 tiles are on the map. If you run out of life, you are out.</p>
 <h4>Game modes</h4><ul><li><b>Solo:</b> just you against the dead.</li><li><b>VS</b> (default in multiplayer): every survivor for themselves. The first to evacuate wins.</li><li><b>Co-op:</b> work together. Play <b>All together</b>, or <b>2v2</b> with two teams of two. Teammates pool their kills toward the goal. Once your team has enough, walk onto the helipad and press Evacuate. You leave the map, and your team wins when every surviving member has escaped. In 2v2 the first team to do that wins, or the last team standing. While a teammate shares your square you get <b>Teamwork +1</b> to combat rolls, and you can give them 1 bullet or 1 life.</li><li>Ability cards can be switched on in VS or Co-op (or left off).</li></ul>
 <h4>On your move</h4><ol><li><b>Roll the die.</b> That is how many squares you can walk. Click a glowing square to go there and your survivor walks along the roads (you can turn this animation off on the main menu). Want a tile first? You can press <b>Explore</b> and place a tile <i>before</i> you roll.</li><li><b>Fight if you land on zombies.</b> You cannot skip it (see below).</li><li><b>Loot</b> a building if you want to (see below).</li><li><b>Place a map tile.</b> Press Explore, choose any + spot on the edge of the map, turn the tile so the roads line up, then press Place. You must do this every move.</li><li><b>Press End move.</b></li></ol>
 <h4>Fighting</h4><p>Press <b>Attack roll</b>. A 4, 5 or 6 defeats one zombie. If you roll 1–3, either spend bullets to lift the total up to 4, or roll again and lose 1 life. Keep going until the square is clear.</p>
@@ -527,16 +554,18 @@ const howH=()=>`<div class=how><h4>Biomes</h4><p>With Biomes on, the map grows i
 const logH=()=>CHANGES.map(c=>`<h4>${esc(c.v)}</h4><ul>${c.t.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`).join('');
 function menuH(){return`<div class=wrap><h1>Zombie <span>Apocalypse</span></h1><div class=hz></div>
 <p class=mut>Cross the dead city, put the horde down, reach the helipad. 1–6 survivors.</p>
-<div class=card><h3>Callsign</h3><input type=text value="${nm()}" maxlength=14 oninput="localStorage.nm=this.value">
-<label><input type=checkbox ${localStorage.noanim==='1'?'checked':''} onchange="localStorage.noanim=this.checked?1:0"> Disable roll animation (this device)</label><br><label><input type=checkbox ${localStorage.nomove==='1'?'checked':''} onchange="localStorage.nomove=this.checked?1:0"> Disable movement animation (this device)</label></div>
-<div class=card><h3>Play</h3>${btn('▶ Play solo','goView("solo")','go')}${btn('Host lobby','host()','g')}${btn('All lobbies','openLobbies()','g')}
+<div class=card><h3>Callsign</h3><input type=text value="${nm()}" maxlength=14 oninput="localStorage.nm=this.value"></div>
+<div class=card><h3>Settings (this device)</h3><div style="margin-bottom:10px"><div style="margin-bottom:4px">Piece colour</div>${colH()}</div>
+<label><input type=checkbox ${localStorage.znum==='1'?'checked':''} onchange="localStorage.znum=this.checked?1:0"> Show zombie counts as numbers instead of models</label><br>
+<label><input type=checkbox ${localStorage.noanim==='1'?'checked':''} onchange="localStorage.noanim=this.checked?1:0"> Disable roll animation</label><br><label><input type=checkbox ${localStorage.nomove==='1'?'checked':''} onchange="localStorage.nomove=this.checked?1:0"> Disable movement animation</label></div>
+<div class=card><h3>Play</h3>${btn('Play solo','goView("solo")','go')}${btn('Host lobby','host()','g')}${btn('All lobbies','openLobbies()','g')}
 <div class=row><input type=text id=jc placeholder="ROOM CODE" maxlength=4 style="width:150px;text-transform:uppercase">${btn('Join','join($("#jc").value)')}</div>${NET?'':'<small class=w>Multiplayer offline: add Firebase config.</small>'}</div>
 <details class=card><summary>How to play</summary>${howH()}</details>
 <details class=card><summary>Changelog</summary><div class=how>${logH()}</div></details>
 <div class=stamp>Updated ${BUILD}</div></div>`}
-function soloH(){return`<div class=wrap><h1>Solo <span>Game</span></h1><div class=hz></div><div class=card><h3>Game settings</h3>${setH(0)}</div>${btn('▶ Start game','solo()','go')}${btn('← Back','goView("menu")','g')}</div>`}
+function soloH(){return`<div class=wrap><h1>Solo <span>Game</span></h1><div class=hz></div><div class=card><h3>Game settings</h3>${setH(0)}</div>${btn('Start game','solo()','go')}${btn('Back','goView("menu")','g')}</div>`}
 const mdName=(m,t)=>m==='coop'?'Co-op'+(t==='2v2'?' 2v2':''):'VS';
-function lobbiesH(){return`<div class=wrap><h1>All <span>Lobbies</span></h1><div class=hz></div><p class=mut>Open lobbies waiting for survivors. Games already in progress are not listed.</p>${L.length?L.map(r=>`<div class="card row"><b>${esc(r.c)}</b> ${esc(clean(r.hn))} · <b class=w>${mdName(r.md,r.tt)}</b> · ${r.n}/${r.md==='coop'&&r.tt==='2v2'?4:6} · ${esc(r.g)} kills · ${r.cd?'cards':'no cards'}${r.tm?' · '+esc(r.tm)+'s timer':''}${r.ch?' · chat':''}<span style="flex:1"></span>${btn('Join',`join("${String(r.c).replace(/[^A-Z0-9]/g,'')}")`)}</div>`).join(''):'<p class=mut>No open lobbies. Host one!</p>'}${btn('← Back','goView("menu")','g')}</div>`}
+function lobbiesH(){return`<div class=wrap><h1>All <span>Lobbies</span></h1><div class=hz></div><p class=mut>Open lobbies waiting for survivors. Games already in progress are not listed.</p>${L.length?L.map(r=>`<div class="card row"><b>${esc(r.c)}</b> ${esc(clean(r.hn))} · <b class=w>${mdName(r.md,r.tt)}</b> · ${r.n}/${r.md==='coop'&&r.tt==='2v2'?4:6} · ${esc(r.g)} kills · ${r.cd?'cards':'no cards'}${r.tm?' · '+esc(r.tm)+'s timer':''}${r.ch?' · chat':''}<span style="flex:1"></span>${btn('Join',`join("${String(r.c).replace(/[^A-Z0-9]/g,'')}")`)}</div>`).join(''):'<p class=mut>No open lobbies. Host one!</p>'}${btn('Back','goView("menu")','g')}</div>`}
 const rv=(k,d)=>R[k]===undefined?d:R[k];
 const rn=(k,a,b,d)=>`<input type=number min=${a} max=${b} value=${rv(k,d)} onchange="rnum('${k}',${a},${b},this)">`;
 function rset(k,v){if(!room||!R||R.host!==uid||!NET)return;db.ref('rooms/'+room+'/'+k).set(v)}
@@ -554,9 +583,10 @@ ${co?`<select onchange="rset('team',this.value)"><option value=all ${t2?'':'sele
 <div class=row><span>Move timer</span><select onchange="rset('tm',+this.value)">${TMS.map(([v,t])=>`<option value=${v} ${(R.tm||0)===v?'selected':''}>${t}</option>`).join('')}</select></div>
 <label><input type=checkbox ${R.ch?'checked':''} onchange="rset('ch',this.checked?1:0)"> In-game chat and private messages</label></div>`}
 function roomH(){if(!R)return'<div class=wrap>Connecting…</div>';const ps=Object.entries(R.pl||{}),host=R.host===uid,co=R.mode==='coop',t2=co&&R.team==='2v2',cap=t2?4:6;
- const row=([id,n])=>'<div>■ '+esc(clean(n))+(id===R.host?' <small>(host)</small>':'')+(id===uid?' <small>(you)</small>':'')+(t2&&(id===uid||host)?' '+btn('⇄ Switch team','rteam("'+id+'")','g'):'')+'</div>',
+ const row=([id,n])=>'<div><span class=sw style="background:'+((R.pc||{})[id]||'#555')+'"></span>'+esc(clean(n))+(id===R.host?' <small>(host)</small>':'')+(id===uid?' <small>(you)</small>':'')+(t2&&(id===uid||host)?' '+btn('Switch team','rteam("'+id+'")','g'):'')+'</div>',
   tn=t=>ps.filter(([id])=>teamOf(id)===t),bad=t2&&(tn(0).length!==2||tn(1).length!==2);
  return`<div class=wrap><h1>Staging <span>Area</span></h1><div class=hz></div><div class=card><small>${R.pub?'Public lobby':'Private room'} — share this code</small><div class=code>${esc(room)}</div></div>
+<div class=card><h3>Your piece colour</h3>${colH()}</div>
 ${host?hostSet():`<div class=card><h3>Match</h3><b class=w>${mdName(R.mode,R.team)}</b> — <small>${MODEINFO[co?(t2?'2v2':'all'):'vs']}</small><br><small>${R.cards?'Ability cards':'No cards'} · biomes ${rv('bm',1)?'on':'off'} · ${esc(R.hp)} life · ${esc(R.am)} bullets · ${esc(R.goal)} ${co?'team ':''}kills · zombies wake turn ${esc(R.zd||3)} · timer ${R.tm?esc(R.tm)+'s':'off'} · chat ${R.ch?'on':'off'}</small></div>`}
 <div class=card><h3>Survivors (${ps.length}/${cap})</h3>${t2?`<div class=tm2>${[0,1].map(t=>`<div><b>Team ${'AB'[t]}</b> (${tn(t).length})${tn(t).map(row).join('')}</div>`).join('')}</div>`:ps.map(row).join('')}</div>
 ${host?btn('Start game','startMP()','go',bad)+(bad?'<p class=w>2v2 needs exactly 2 survivors on each team.</p>':''):'<p class=mut>Waiting for host…</p>'}${btn('Leave','leave()','g')}</div>`}
@@ -570,15 +600,21 @@ function mapH(){const p=cur(),me=p.id===uid&&!G.win;let D={},sl=[],TG={};if(me&&
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=G.T[K(x,y)];
   if(t){h+=`<div class=tl style="background-image:url(${bu(img(t,t.o,x,y))})">`;
    for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++){const gx=x*3+cx,gy=y*3+cy,ck=K(gx,gy),z=G.Z[ck],rc=D[ck]>0,pp=PS.filter(a=>a[1]===gx&&a[2]===gy).map(a=>a[0]),pz=zm&&legalZ(gx,gy);
-    const tg=TG[ck],oc=dvT()?`devCell(${gx},${gy})`:tg&&pend?`misPick(${gx},${gy})`:pz?`zmPlace(${gx},${gy})`:tg?`shoot(${gx},${gy})`:rc?`go(${gx},${gy})`:'';h+=`<div class="c ${rc?'rc':''} ${tg?'tg':''} ${pz?'zp':''} ${dvT()?'dt':''}" ${oc?`onclick="${oc}"`:''}>${lt(G.L[ck])}${z?`<i class=zb>${z}</i>`:''}${pp.map((q,i)=>`<b class="pp ${anim&&anim.id===q.id?'mv':''}" ${q.id===p.id?'id=me':''} style="background:${q.c};left:${i*30}%">${q.name[0].toUpperCase()}</b>`).join('')}</div>`}h+='</div>'}
+    const tg=TG[ck],oc=dvT()?`devCell(${gx},${gy})`:tg&&pend?`misPick(${gx},${gy})`:pz?`zmPlace(${gx},${gy})`:tg?`shoot(${gx},${gy})`:rc?`go(${gx},${gy})`:'';h+=`<div class="c ${rc?'rc':''} ${tg?'tg':''} ${pz?'zp':''} ${dvT()?'dt':''}" ${oc?`onclick="${oc}"`:''}>${lt(G.L[ck])}${z?zmH(z,gx,gy):''}${pp.map((q,i)=>`<b class="pp ${anim&&anim.id===q.id?'mv':''}" ${q.id===p.id?'id=me':''} style="background:${q.c};color:${inkOn(q.c)};left:${i*30}%">${esc(q.name[0]||'?').toUpperCase()}</b>`).join('')}</div>`}h+='</div>'}
   else{const s=sl.find(a=>a.tx===x&&a.ty===y);
    if(s){const on=sel&&sel.tx===x&&sel.ty===y;h+=`<div class="tl gh ${on?'on':''}" onclick="${dvOn()&&dv.tile?`devPlace(${x},${y})`:`pick(${x},${y})`}" style="${on?`background-image:url(${img({id:G.drawn.id,p:biomeP(G.drawn.p,biomeAt(x,y))},rot(G.drawn.b,s.rs[sel.i%s.rs.length]),x,y)})`:''}">${on?'':'+'}</div>`}else h+='<div class=tl></div>'}}
  return h+'</div>'}
 const SPR={h:'<svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" fill="#e6e1d3" stroke="#000" stroke-width="2"/><rect x="8" y="4" width="4" height="12" fill="#b3261e"/><rect x="4" y="8" width="12" height="4" fill="#b3261e"/></svg>',
  a:'<svg viewBox="0 0 20 20"><polygon points="7,2 13,2 14,8 6,8" fill="#c8642a" stroke="#000" stroke-width="1.5"/><rect x="6" y="8" width="8" height="10" fill="#d9a42b" stroke="#000" stroke-width="1.5"/><rect x="6" y="15" width="8" height="2" fill="#8a6a14"/></svg>'};
+const ZSKIN=['#8fa27a','#a2ad8a','#7f9680'],ZSHIRT=['#6a4a3a','#3f4b5c','#59603f','#6b6b66'];
+function zsym(){if(document.getElementById('zsym'))return;const d=document.createElement('div');d.id='zsym';d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+ d.innerHTML='<svg width=0 height=0>'+ZSKIN.map((sk,i)=>`<symbol id=zm${i} viewBox="0 0 32 32"><ellipse cx=16 cy=21 rx=10 ry=6 fill="#0007"/><path d="M11 20L7 8M21 20L25 8" stroke="#0b0e09" stroke-width=6 stroke-linecap=round /><path d="M11 20L7 8M21 20L25 8" stroke="${sk}" stroke-width=3.6 stroke-linecap=round /><circle cx=6.6 cy=7 r=2.4 fill="${sk}" stroke="#0b0e09" stroke-width=1 /><circle cx=25.4 cy=7 r=2.4 fill="${sk}" stroke="#0b0e09" stroke-width=1 /><ellipse cx=16 cy=20 rx=8.4 ry=6.4 fill="currentColor" stroke="#0b0e09" stroke-width=1.2 /><path d="M10 22l3-3 2 3 3-4 3 4" stroke="#00000066" stroke-width=1.2 fill=none /><ellipse cx=19 cy=21 rx=2.4 ry=1.6 fill="#7d1a14" /><circle cx=16 cy=15 r=5.6 fill="${sk}" stroke="#0b0e09" stroke-width=1.2 /><path d="M11.2 13.4q4.8-5.6 9.6 0q-2.2-1.6-4.8-1.4q-2.6-.2-4.8 1.4z" fill="#2c2a22" /><circle cx=14 cy=15 r=1.1 fill="#0b0e09" /><circle cx=18.2 cy=15 r=1.1 fill="#0b0e09" /><path d="M13.6 18.2q2.4 1.2 4.8 0" stroke="#0b0e09" stroke-width=1 fill=none /><path d="M19.6 12.8l1 2" stroke="#8a1f18" stroke-width=1.4 /></symbol>`).join('')+'</svg>';document.body.appendChild(d)}
+function zmH(n,gx,gy){if(localStorage.znum==='1')return`<i class=zb>${n}</i>`;zsym();const m=Math.min(n,4),h=Math.abs(Math.imul(gx*73856093^gy*19349663,1)),o=[];
+ for(let i=0;i<m;i++){const v=(h>>(i*2))%3,c=ZSHIRT[(h>>(i+3))%4];o.push(`<svg style="color:${c};transform:rotate(${((h>>(i*3))%50)-25}deg)"><use href="#zm${v}"/></svg>`)}
+ return`<span class="zs n${m>1?'m':'1'}" data-z="${n}">${o.join('')}</span>${n>4?`<i class=zx>${n}</i>`:''}`}
 const lt=l=>l?`<u class=it>${SPR[l]}</u>`:'';
 const dieH=()=>rolling?`<div>${Array.from({length:rolling},()=>'<span class="die rl">?</span>').join('')}<small>rolling…</small></div>`:G.lr?`<div>${G.lr.v.map(n=>`<span class=die>${n}</span>`).join('')}<small>${G.lr.t}</small></div>`:'';
-function lootOv(){const L=G.loot,p=cur(),left=L.max-L.n,lots=p.lots&&L.t!=='H';
+function lootOv(){const L=G.loot,p=cur(),left=L.max-L.n,lots=p.lots&&!'HC'.includes(L.t);
  return`<div class=ov id=lootov><div><h3>Loot: ${NAMES[L.t]}</h3><p class=w>${L.n?'Take another? It costs 1 more move.':left>1?'Choose up to '+left+' (1 move each).':'Choose 1 (costs 1 move).'}${lots&&!L.n?' Lots of Ammo: you may take 2.':''}</p>
 <div class=lg>${L.opts.map(id=>btn(GEAR[id][0]+'<small>'+GEAR[id][1]+'</small>','lootPick("'+id+'")','g')).join('')}</div>${btn(L.n?'Done':'Cancel','lootDone()','g')}</div></div>`}
 function pendH(p){const c=pend.k;
@@ -586,16 +622,16 @@ function pendH(p){const c=pend.k;
  if(c==='dist')return`<h3>Distraction</h3><p class=w>Choose a survivor. On their next move they cannot attack zombies, unless zombies are on their square.</p>`+G.P.filter(q=>q.ok&&q.id!==p.id).map(q=>btn(q.name,'distract("'+q.id+'")','g')).join('')+btn('Cancel','pendCancel()','g');
  return`<h3>Miscalculation</h3><p class=w>${Object.keys(G.T).some(canMis)?'Click a building that has zombies on it. Its zombies are doubled, as far as free squares allow.':'No building has zombies on it right now.'}</p>`+btn('Cancel','pendCancel()','g')}
 function actsH(){const p=cur(),[k,t]=tileAt(p);if(G.win||rolling)return'';if(p.id!==uid)return`<p class=w>Waiting for ${p.name}…</p>`;
- const z=G.Z[K(p.x,p.y)]||0;if(G.loot)return'<p class=w>Looting… choose in the popup.</p>';if(pend)return pendH(p);let h='<h3>Your move</h3>'+(G.cfg.biomes?'<p class=mut>📍 '+BIO[(tileAt(p)[1]||{}).bm||'c']+'</p>':'')+(p.dis?'<p class=w>🚫 Distracted: you cannot attack zombies this move.</p>':'');
- if(G.ph==='zroll')h+=`<p class=w>The dead are stirring. Roll for zombie speed${G.P.length===1?' (3 dice, highest counts)':''}.</p>`+btn('🎲 Roll zombie speed','zroll()','go');
- if(G.ph==='roll')h+=btn('🎲 Roll movement','roll()','go')+btn('Explore first (draw tile)','explore()','g',G.ex||!G.deck.length)+(G.ex||!G.deck.length?'':'<p class=mut>You may place a tile before you roll.</p>');
+ const z=G.Z[K(p.x,p.y)]||0;if(G.loot)return'<p class=w>Looting… choose in the popup.</p>';if(pend)return pendH(p);let h='<h3>Your move</h3>'+(G.cfg.biomes?'<p class=mut>Area: '+BIO[(tileAt(p)[1]||{}).bm||'c']+'</p>':'')+(p.dis?'<p class=w>Distracted: you cannot attack zombies this move.</p>':'');
+ if(G.ph==='zroll')h+=`<p class=w>The dead are stirring. Roll for zombie speed${G.P.length===1?' (3 dice, highest counts)':''}.</p>`+btn('Roll zombie speed','zroll()','go');
+ if(G.ph==='roll')h+=btn('Roll movement','roll()','go')+btn('Explore first (draw tile)','explore()','g',G.ex||!G.deck.length)+(G.ex||!G.deck.length?'':'<p class=mut>You may place a tile before you roll.</p>');
  if(G.ph==='move')h+=`<p>Moves left: <b>${G.mv}</b>${G.mv?' — click a glowing square.':''}</p>`+btn('+ Bonus move ('+mvCost()+' bullet'+(mvCost()>1?'s':'')+')','more()','',p.ammo<mvCost())+btn('Explore (draw tile)','explore()','go',G.ex||!G.deck.length)+btn('End move','endBtn()','g',mustPlace())+(mustPlace()?'<p class=w>You must draw and place a tile before ending your move.</p>':'');
- if(G.ph==='move'&&lootTile(t)&&!t.lt){const zt=tileZ(k);h+=btn('🎒 Loot '+NAMES[t.p]+' (1 move)','lootOpen()','go',G.mv<1||zt>0)+(zt>0?'<p class=mut>Clear every zombie on this building to loot it.</p>':G.mv<1?'<p class=mut>You need at least 1 move left to loot.</p>':'')}
- if(G.ph==='place')h+=`<p class=w>Pick any + slot on the map edge, rotate, then place.</p>`+(G.cfg.biomes&&sel?(()=>{const bi=biomeAt(sel.tx,sel.ty),pp=biomeP(G.drawn.p,bi);return'<p class=mut>This spot is '+BIO[bi]+(G.drawn.p&&'HAM'.includes(G.drawn.p)?(pp?': the building becomes the '+NAMES[pp]+'.':': no building here.'):'.')+'</p>'})():'')+btn('⟳ Rotate','spin()','g',!sel)+btn('Place tile','place()','go',!sel);
+ if(G.ph==='move'&&lootTile(t)&&!t.lt){const zt=tileZ(k);h+=btn('Loot '+NAMES[t.p]+' (1 move)','lootOpen()','go',G.mv<1||zt>0)+(zt>0?'<p class=mut>Clear every zombie on this building to loot it.</p>':G.mv<1?'<p class=mut>You need at least 1 move left to loot.</p>':'')}
+ if(G.ph==='place')h+=`<p class=w>Pick any + slot on the map edge, rotate, then place.</p>`+(G.cfg.biomes&&sel?(()=>{const bi=biomeAt(sel.tx,sel.ty),pp=biomeP(G.drawn.p,bi);return'<p class=mut>This spot is '+BIO[bi]+(G.drawn.p&&'HAM'.includes(G.drawn.p)?(pp?': the building becomes the '+NAMES[pp]+'.':': no building here.'):'.')+'</p>'})():'')+btn('Rotate','spin()','g',!sel)+btn('Place tile','place()','go',!sel);
  if(G.ph==='fight'){h+=`<p class=w>${z} zombie(s) here. You must roll!</p>`+(bonusList(p).length?`<p class=mut>Bonus: ${bonusList(p).join(', ')}</p>`:'');
-  if(G.rv===null)h+=btn('🎲 Attack roll','attack()','go');
+  if(G.rv===null)h+=btn('Attack roll','attack()','go');
   else{const n=4-G.rv;h+=`<p>Roll total <b>${G.rv}</b> — need 4.</p>`+btn('+1 bullet','spend(1)','',p.ammo<1)+(n>1?btn('Spend '+n+' bullets','spend('+n+')','',p.ammo<n):'')+btn('Re-roll (−1 life)','reroll(0)','g')}}
- if(t&&t.p==='X'&&G.ph!=='fight'&&G.ph!=='zroll')h+=tk(p)>=G.goal?btn('🚁 EVACUATE','evac()','go'):`<p class=mut>Helipad: need ${G.goal-tk(p)} more ${G.mode==='coop'?'team ':''}kills.</p>`;
+ if(t&&t.p==='X'&&G.ph!=='fight'&&G.ph!=='zroll')h+=tk(p)>=G.goal?btn('Evacuate','evac()','go'):`<p class=mut>Helipad: need ${G.goal-tk(p)} more ${G.mode==='coop'?'team ':''}kills.</p>`;
  if(aim)h+='<p class=w>Aim: click a red square.</p>'+btn('Cancel aim','cancelAim()','g');
  if(['roll','move'].includes(G.ph)&&mates(p).length)h+='<h3>Teammates here</h3>'+mates(p).map(q=>'<div>'+q.name+' '+btn('Give ▲','give("'+q.id+'","ammo")','g',p.ammo<1)+btn('Give ♥','give("'+q.id+'","hp")','g',p.hp<2)+'</div>').join('');
  if((p.gear||[]).length&&['roll','move','fight'].includes(G.ph))h+='<h3>Gear</h3>'+[...new Set(p.gear)].map(g=>{const n=p.gear.filter(x=>x===g).length;return btn((n>1?'<b>'+n+'×</b> ':'')+GEAR[g][0]+'<br><small>'+GEAR[g][1]+'</small>',`useGear(${p.gear.indexOf(g)})`,'g')}).join('');
@@ -603,7 +639,7 @@ function actsH(){const p=cur(),[k,t]=tileAt(p);if(G.win||rolling)return'';if(p.i
 function gameH(){if((aim||pend)&&cur().id!==uid){aim=null;pend=null}const w=G.win,wn=w&&w.id?G.P.find(p=>p.id===w.id).name:'',solo=G.P.length===1,
  zs=G.zs>0?G.zs+' sq/turn'+(solo?' ('+Math.max(0,G.zt)+' turns left)':' · after every survivor moves'):G.rd>=G.cfg.zd?'awaiting speed roll':'dormant until turn '+G.cfg.zd;
  return`<div id=game><div class=zm>${btn('+','zoom(1.2)')}${btn('−','zoom(.83)')}</div><div id=map>${mapH()}</div><div class=side><h1 style="font-size:21px">Zombie <span>Apocalypse</span></h1><small>Turn ${G.rd} · deck ${G.deck.length}${room?' · room '+room:''}${G.mode==='vs'?' · VS':G.mode==='coop'?' · Co-op'+(G.team==='2v2'?' 2v2':''):''}<br>Zombies: ${zs}</small>${G.dl?`<div id=tm class=tm>${tmS()}</div>`:''}
-${G.P.map((p,i)=>`<div class="pc ${i===G.t?'on':''} ${p.ok?'':p.ev?'ev':'dead'}"><b style="color:${p.c}">■ ${p.name}</b>${G.team==='2v2'&&G.mode==='coop'?' ['+'AB'[p.tm||0]+']':''} · ♥ ${p.hp} · ▲ ${p.ammo} · ☠ ${G.mode==='coop'?p.k+' · team '+tk(p):p.k}/${G.goal}${p.ev?' · 🚁 out':''}${p.dis?' · 🚫':''}${p.mach>0?' · 🔪'+p.mach:''}${p.knife>0?' · 🗡'+p.knife:''}${p.turbo?' · d12':''}${p.adr?' · ⚡':''}${p.nxt?' · 💉':''}</div>`).join('')}
+${G.P.map((p,i)=>`<div class="pc ${i===G.t?'on':''} ${p.ok?'':p.ev?'ev':'dead'}"><span class=sw style="background:${p.c}"></span><b>${p.name}</b>${G.team==='2v2'&&G.mode==='coop'?' ['+'AB'[p.tm||0]+']':''} · Life ${p.hp} · Ammo ${p.ammo} · Kills ${G.mode==='coop'?p.k+' · team '+tk(p):p.k}/${G.goal}${p.ev?' · evacuated':''}${p.dis?' · distracted':''}${p.mach>0?' · machete '+p.mach:''}${p.knife>0?' · knife '+p.knife:''}${p.turbo?' · d12':''}${p.adr?' · adrenaline':''}${p.nxt?' · boosted':''}</div>`).join('')}
 ${dieH()}${actsH()}<div id=log>${G.log.slice(-12).reverse().map(l=>'<div>'+l+'</div>').join('')}</div><br>${btn('Quit','leave()','rd')}${G.P.length===1&&!room?btn('Dev','devToggle()','g'):''}</div></div>
 ${G.loot&&!w&&cur().id===uid?lootOv():''}${w?`<div class=ov><div><h1>${w.t==='lose'?'Overrun':w.t==='last'?wn+' <span>survives</span>':w.t==='team'?esc(w.nm)+(w.by==='last'?' <span>survives</span>':' <span>escapes!</span>'):wn+' <span>escapes!</span>'}</h1><p>${w.t==='lose'?'Everyone is dead.':w.by==='last'?'The other team was wiped out.':'The chopper lifts off.'}</p>${btn('Main menu','leave(true)')}</div></div>`:''}`}
 function zoom(f){const m=$('#map'),a=m.scrollLeft+m.clientWidth/2,b=m.scrollTop+m.clientHeight/2,o=Z;Z=Math.max(18,Math.min(110,Z*f));const r=Z/o;render();const n=$('#map');n.scrollLeft=a*r-n.clientWidth/2;n.scrollTop=b*r-n.clientHeight/2}
@@ -617,7 +653,7 @@ document.addEventListener('pointerup',()=>{if(dr&&dr.mv){moved=true;setTimeout((
 document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#map')){e.preventDefault();zoom(e.deltaY<0?1.1:.9)}},{passive:false});
 window.addEventListener('beforeunload',()=>{if(NET&&room&&R&&!R.st){if(R.host===uid)db.ref('rooms/'+room).remove();else db.ref('rooms/'+room+'/pl/'+uid).remove()}});
 /* ---------- developer panel (solo only; toggle with ` or the Dev button) ---------- */
-const DT={'4':['4-way','1111',''],'3':['3-way','1110',''],s:['Straight','1010',''],c:['Curve','1100',''],d:['Dead end (blank)','0010',''],H:['Hospital','0010','H'],A:['Armory','0010','A'],M:['Mansion','0010','M'],L:['Lodge','0010','L'],F:['Farmhouse','0010','F'],G:['Big farmland','1111','G'],X:['Helipad','1111','X'],S:['Military Surplus','1010','S']};
+const DT={'4':['4-way','1111',''],'3':['3-way','1110',''],s:['Straight','1010',''],c:['Curve','1100',''],d:['Dead end (blank)','0010',''],H:['Hospital','0010','H'],A:['Armory','0010','A'],M:['Mansion','0010','M'],L:['Lodge','0010','L'],F:['Farmhouse','0010','F'],G:['Big farmland','1111','G'],C:['Medical clinic','0010','C'],X:['Helipad','1111','X'],S:['Military Surplus','1010','S']};
 const dvOn=()=>!!(dv.open&&G&&G.P.length===1&&!room),dvT=()=>dvOn()&&dv.tool,devP=()=>G.P[0];
 let dvLines=[];
 function dvo(t){dvLines.push(String(t));if(dvLines.length>200)dvLines.shift();const c=$('#dvc');if(c){c.textContent=dvLines.join('\n');c.scrollTop=1e9}}
@@ -678,7 +714,7 @@ function dvCmd(line){line=line.trim();if(!line)return;dvo('> '+line);const[a,...
  d.innerHTML=`<div class=dh><b>DEV PANEL</b><span><button onclick="$('#dev').classList.toggle('min')">—</button><button onclick="devToggle()">✕</button></span></div><div class=db>
 <pre id=dvi></pre>
 <details open><summary>Tiles</summary><img id=dvp width=64 height=64 style="float:right;border:2px solid #000">
-<select id=dvt onchange=devSel()>${Object.entries(DT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><button onclick="dv.rot=(dv.rot+1)%4;devSel()">⟳ Rotate</button><br>
+<select id=dvt onchange=devSel()>${Object.entries(DT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><button onclick="dv.rot=(dv.rot+1)%4;devSel()">Rotate</button><br>
 <label><input type=checkbox checked onchange="dv.spawn=this.checked"> spawn zombies/items</label><br>
 <button onclick="devArm(1)">Arm: click a + slot</button><button onclick="devArm(0)">Disarm</button><br>
 <button onclick="devFill()">Fill 50×50 with 4-way</button><br><button onclick="devTop()">Next draw = this</button><button onclick="G.deck=shuf(G.deck);sync()">Shuffle deck</button></details>
